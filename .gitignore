@@ -1,0 +1,10 @@
+﻿# Compilación
+build/
+
+# Configuración local de Claude Code
+.claude/settings.local.json
+
+# Temporales
+*.tmp
+*.bak
+__pycache__/

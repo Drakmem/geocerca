@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geocerca GPS</title>
+<style>
+  :root {
+    --bg: #f3f5f8; --card: #ffffff; --line: #e3e8ef; --text: #17212b; --muted: #66768a;
+    --blue: #2f7cf6; --blue-soft: #e8f0fe;
+    --green: #1fa463; --green-soft: #e3f6ec;
+    --yellow: #f4b400; --yellow-soft: #fff6d6;
+    --orange: #f08c00;
+    --red: #e5393b; --red-soft: #fde7e7;
+    --grey-soft: #eef1f5;
+    /* Colores que antes estaban fijos en el mapa, el cielo y las graficas */
+    --surface: #f7f9fb; --raised: #ffffff; --off: #dfe4ea; --off-border: #cfd6de; --faint: #9aa8b8;
+    --grid: #edf1f5; --ring: #d5dde6; --red-pulse: #fbd0d0; --green-text: #13784a;
+    --violet-soft: #efe9ff; --violet-text: #5b34d6;
+    color-scheme: light;
+  }
+  /* Modo oscuro (por defecto; el boton del sol/luna lo cambia) */
+  html[data-tema="oscuro"] {
+    --bg: #0e1319; --card: #161d26; --line: #27313d; --text: #e6edf3; --muted: #8b9bad;
+    --blue: #4c8dff; --blue-soft: #18284a;
+    --green: #2bbd74; --green-soft: #13302a;
+    --yellow: #f4b400; --yellow-soft: #2d2711;
+    --orange: #f59e2b;
+    --red: #ff5a5c; --red-soft: #3a1b1f;
+    --grey-soft: #202934;
+    --surface: #111820; --raised: #2a3542; --off: #2a333e; --off-border: #3a4552; --faint: #6b7b8d;
+    --grid: #1c252f; --ring: #34404d; --red-pulse: #52242a; --green-text: #4cd893;
+    --violet-soft: #261d45; --violet-text: #b39dff;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 "Segoe UI", system-ui, Roboto, sans-serif; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px 40px; }
+
+  header { background: var(--card); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  header .wrap { display: flex; align-items: center; gap: 14px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--blue); display: grid; place-items: center; }
+  header h1 { font-size: 20px; margin: 0; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .titulo { margin-right: auto; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px;
+          background: var(--grey-soft); color: var(--muted); font-weight: 600; font-size: 13px; }
+  .pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .pill.ok { background: var(--green-soft); color: var(--green); }
+  .pill.bad { background: var(--red-soft); color: var(--red); }
+  .pill.sim { background: var(--blue-soft); color: var(--blue); }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 18px; cursor: pointer;
+           background: var(--blue); color: #fff; transition: filter .15s, transform .05s; }
+  button:hover { filter: brightness(1.07); }
+  button:active { transform: translateY(1px); }
+  button.sec { background: var(--grey-soft); color: var(--text); }
+  button.sel { outline: 3px solid var(--blue); outline-offset: 1px; }
+  button:disabled { opacity: .45; cursor: default; }
+
+  .pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+  @media (max-width: 760px) { .pasos { grid-template-columns: repeat(2, 1fr); } }
+  .paso { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px;
+          display: flex; gap: 12px; align-items: center; transition: all .25s; }
+  .paso .n { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+             font-weight: 700; background: var(--grey-soft); color: var(--muted); }
+  .paso b { display: block; font-size: 14px; }
+  .paso span { font-size: 12.5px; color: var(--muted); }
+  .paso.hecho .n { background: var(--green); color: #fff; }
+  .paso.hecho .n::after { content: "✓"; }
+  .paso.hecho .n i { display: none; }
+  .paso.actual { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-soft); }
+  .paso.actual .n { background: var(--blue); color: #fff; }
+
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: grid; gap: 20px; align-content: start; min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; min-width: 0; }
+  .card h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+  .cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cab h2 { margin: 0 auto 0 0; }
+
+  /* Estado principal */
+  .estado { display: flex; gap: 18px; align-items: center; border-radius: 16px; padding: 18px 20px;
+            background: var(--grey-soft); transition: background .3s; }
+  .estado .icono { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+                   background: var(--raised); font-size: 32px; }
+  .estado h3 { margin: 0; font-size: 26px; line-height: 1.15; }
+  .estado p { margin: 4px 0 0; font-size: 16px; }
+  .estado.azul  { background: var(--blue-soft); }   .estado.azul h3 { color: var(--blue); }
+  .estado.verde { background: var(--green-soft); }  .estado.verde h3 { color: var(--green); }
+  .estado.rojo  { background: var(--red-soft); animation: latido 1s infinite; } .estado.rojo h3 { color: var(--red); }
+  @keyframes latido { 50% { background: var(--red-pulse); } }
+
+  /* Mapa */
+  .herr { display: inline-flex; background: var(--grey-soft); border-radius: 10px; padding: 3px; gap: 2px; }
+  .herr button { background: transparent; color: var(--text); padding: 6px 11px; border-radius: 8px; font-size: 13.5px; }
+  .herr button.on { background: var(--raised); box-shadow: 0 1px 3px rgba(0,0,0,.12); color: var(--blue); }
+  .herr button:hover { filter: none; background: color-mix(in srgb, var(--raised) 70%, transparent); }
+  .mapa-caja { position: relative; border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
+  #mapa { width: 100%; aspect-ratio: 1.3; display: block; touch-action: none; }
+  .mapa-vacio { position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+                color: var(--muted); padding: 20px; pointer-events: none; }
+  .mapa-vacio div { font-size: 40px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  @media (max-width: 600px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--grey-soft); border-radius: 10px; padding: 8px 12px; }
+  .stat span { display: block; font-size: 12px; color: var(--muted); }
+  .stat b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .leyenda { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  @keyframes pulso { 0% { r: 6; opacity: .45; } 100% { r: 22; opacity: 0; } }
+  .pulso { animation: pulso 1.6s ease-out infinite; }
+
+  /* LEDs */
+  .led { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center;
+         padding: 12px 0; border-top: 1px solid var(--line); }
+  .led:first-of-type { border-top: 0; padding-top: 0; }
+  .bombilla { width: 44px; height: 44px; border-radius: 50%; background: var(--off); border: 3px solid var(--off-border);
+              transition: background .08s, box-shadow .08s; }
+  .led b { display: block; }
+  .led small { color: var(--muted); }
+  .led .que { font-weight: 600; font-size: 13px; padding: 4px 10px; border-radius: 99px; background: var(--grey-soft); white-space: nowrap; }
+
+  /* Distancia */
+  .num { display: flex; align-items: baseline; gap: 8px; }
+  .num #dist { font-size: 56px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .num small { font-size: 18px; color: var(--muted); }
+  .pista { position: relative; height: 70px; margin: 18px 6px 4px; }
+  html[data-tema="oscuro"] .pista .fondo { opacity: .75; }
+  html[data-tema="oscuro"] pre#log { background: #0a0e13; border: 1px solid var(--line); }
+  .pista .fondo { position: absolute; left: 0; right: 0; top: 34px; height: 14px; border-radius: 99px;
+                  background: linear-gradient(90deg, #d7f1e2 0%, #fff0b8 60%, #ffd98a 83.3%, #fbc9c9 83.3%, #f6a7a8 100%); }
+  .pista .limite { position: absolute; top: 24px; height: 34px; width: 3px; background: var(--red); border-radius: 2px; left: 83.3%; }
+  .pista .lbl { position: absolute; top: 60px; font-size: 12px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
+  .pista .persona { position: absolute; top: 0; transform: translateX(-50%) scaleX(-1); transition: left .4s ease; font-size: 26px; line-height: 1; left: 0; }
+  .pista .casa { position: absolute; left: 0; top: 26px; transform: translateX(-50%); font-size: 20px; }
+  .frase { margin: 14px 0 0; font-size: 15px; }
+
+  /* Satelites */
+  .checks { display: grid; gap: 8px; margin-bottom: 16px; }
+  .check { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; padding: 10px 12px;
+           border-radius: 12px; background: var(--grey-soft); }
+  .check .ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+               color: #fff; background: var(--off-border); font-size: 15px; }
+  .check.ok .ic { background: var(--green); }
+  .check.wait .ic { background: var(--yellow); }
+  .check.bad .ic { background: var(--red); }
+  .check.wait .ic { animation: giro 1.2s linear infinite; }
+  @keyframes giro { to { transform: rotate(360deg); } }
+  .check b { display: block; font-size: 14.5px; }
+  .check small { color: var(--muted); font-size: 12.5px; }
+  .contador { display: flex; align-items: center; gap: 16px; margin: 4px 0 14px; }
+  .contador .grande { font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .contador .grande small { font-size: 22px; color: var(--muted); font-weight: 600; }
+  .pips { display: flex; gap: 6px; margin-top: 6px; }
+  .pips i { width: 26px; height: 10px; border-radius: 99px; background: var(--off); transition: background .3s; }
+  .pips i.on { background: var(--green); }
+  .cielo-fila { display: grid; grid-template-columns: 230px 1fr; gap: 16px; align-items: center; }
+  @media (max-width: 560px) { .cielo-fila { grid-template-columns: 1fr; } }
+  #cielo { width: 100%; max-width: 260px; aspect-ratio: 1; display: block; margin: 0 auto; overflow: visible; }
+  .titila { animation: titilar 3.5s ease-in-out infinite; }
+  @keyframes titilar { 50% { opacity: .15; } }
+  @media (prefers-reduced-motion: reduce) { .titila { animation: none; } }
+  #barras { width: 100%; height: 150px; display: block; }
+  .ley-sat { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .sat-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .sat-lista span { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--grey-soft); color: var(--muted); }
+  .sat-lista span.on { background: var(--green-soft); color: var(--green-text); }
+  .sat-lista span.sbas { background: var(--violet-soft); color: var(--violet-text); }
+  .sat-lista span.sbas.off { background: var(--grey-soft); color: var(--muted); }
+  .ley-sat i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .consejo { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--yellow-soft); font-size: 13.5px; }
+  .consejo.rojo { background: var(--red-soft); }
+  .consejo.verde { background: var(--green-soft); }
+
+  /* Modo prueba */
+  .prueba-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .switch { position: relative; width: 54px; height: 30px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--off-border); border-radius: 99px; transition: .2s; cursor: pointer; }
+  .switch span::before { content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px;
+                         background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch input:checked + span { background: var(--blue); }
+  .switch input:checked + span::before { transform: translateX(24px); }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .botones button { padding: 9px 14px; }
+  #prueba-cuerpo[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+  .nota { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+
+  details { margin-top: 20px; }
+  .eventos { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
+  .eventos li { display: flex; gap: 12px; align-items: baseline; padding: 8px 4px; border-top: 1px solid var(--line); font-size: 14.5px; }
+  .eventos li:first-child { border-top: 0; }
+  .eventos time { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; flex: none; }
+  .eventos li.rojo { color: var(--red); font-weight: 600; }
+  .eventos li.verde { color: var(--green); font-weight: 600; }
+  .eventos li.vacio { color: var(--muted); }
+  summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 0; }
+  #grafica { width: 100%; height: 150px; display: block; margin-top: 10px; }
+  .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+  .dato { background: var(--grey-soft); border-radius: 10px; padding: 8px 12px; }
+  .dato span { display: block; font-size: 12px; color: var(--muted); }
+  .dato b { font-variant-numeric: tabular-nums; }
+  pre#log { margin: 12px 0 0; height: 170px; overflow: auto; background: #0f1720; color: #a9bccd; border-radius: 10px;
+            padding: 10px; font: 12px/1.45 Consolas, ui-monospace, monospace; }
+
+  #portada { text-align: center; padding: 50px 20px; }
+  #portada h2 { font-size: 26px; color: var(--text); text-transform: none; letter-spacing: 0; margin: 10px 0; }
+  #portada p { color: var(--muted); max-width: 520px; margin: 0 auto 22px; font-size: 16px; }
+  #portada button { font-size: 18px; padding: 14px 30px; }
+  #portada .usb { font-size: 56px; }
+  #aviso { display: none; background: var(--red-soft); color: var(--red); padding: 12px 20px; text-align: center; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="aviso">Este navegador no puede comunicarse con la placa. Abre este archivo con Google Chrome o Microsoft Edge.</div>
+
+<header>
+  <div class="wrap">
+    <div class="logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+        <circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="2.5" fill="#fff"/></svg>
+    </div>
+    <div class="titulo">
+      <h1>Geocerca GPS</h1>
+      <p>Te avisa cuando te alejas más de 30 m del punto que elijas</p>
+    </div>
+    <span id="fuente" class="pill" hidden>GPS real</span>
+    <span id="conexion" class="pill">Placa desconectada</span>
+    <button id="btnConectar">Conectar placa</button>
+    <button id="btnDesconectar" class="sec" hidden>Desconectar</button>
+    <button id="btnTema" class="sec" title="Cambiar entre modo oscuro y claro" style="padding:10px 12px">☀️</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="card" id="portada">
+    <div class="usb">🔌</div>
+    <h2>Conecta la placa para empezar</h2>
+    <p>Enchufa la placa al ordenador con el cable USB, pulsa el botón y elige
+       <b>«STLink Virtual COM Port»</b> en la lista.</p>
+    <button id="btnConectar2">Conectar placa</button>
+  </section>
+
+  <div id="panel" hidden>
+    <div class="pasos">
+      <div class="paso" id="p1"><div class="n"><i>1</i></div><div><b>Conectar</b><span>Placa por USB</span></div></div>
+      <div class="paso" id="p2"><div class="n"><i>2</i></div><div><b>Buscar satélites</b><span id="p2txt">Espera la señal GPS</span></div></div>
+      <div class="paso" id="p3"><div class="n"><i>3</i></div><div><b>Marcar el punto</b><span>Pulsa el botón azul</span></div></div>
+      <div class="paso" id="p4"><div class="n"><i>4</i></div><div><b>Moverte</b><span>Aléjate y mira las luces</span></div></div>
+    </div>
+
+    <div class="grid">
+      <!-- ============ Columna izquierda ============ -->
+      <div class="col">
+        <section class="card">
+          <div class="estado" id="estado">
+            <div class="icono" id="estadoIcono">⏳</div>
+            <div><h3 id="estadoTitulo">Esperando datos…</h3><p id="estadoTexto">Leyendo la placa.</p></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="cab">
+            <h2>Mapa</h2>
+            <div class="herr" title="Qué queda en el centro del mapa">
+              <button id="cPunto" class="on">📍 Punto</button>
+              <button id="cYo">🧍 Seguirme</button>
+            </div>
+            <div class="herr" title="Zoom">
+              <button id="zMenos" title="Alejar">−</button>
+              <button id="zAuto" class="on" title="Ajustar automáticamente">Auto</button>
+              <button id="zMas" title="Acercar">+</button>
+            </div>
+            <div class="herr" title="Fondo del mapa (la imagen de satélite necesita internet)">
+              <button id="bSat">🛰️ Satélite</button>
+            </div>
+            <button class="sec" id="btnLimpiar" style="padding:8px 12px;font-size:13.5px">🧹 Limpiar rastro</button>
+            <button class="sec" id="btnDescargar" style="padding:8px 12px;font-size:13.5px" title="Guarda el recorrido para abrirlo en Google Earth u otras apps de mapas">⬇️ Descargar recorrido</button>
+          </div>
+          <div class="mapa-caja">
+            <svg id="mapa" viewBox="-130 -100 260 200"><g id="capaSat"></g><g id="capaDatos"></g></svg>
+            <div class="mapa-vacio" id="mapaVacio"><span><div>🛰️</div>El mapa aparecerá cuando el GPS encuentre tu posición.</span></div>
+          </div>
+          <div class="leyenda">
+            <span><i style="background:var(--text)"></i>Punto guardado</span>
+            <span><i style="background:var(--blue)"></i>Tú</span>
+            <span><i style="background:linear-gradient(90deg,#cfe0fd,#2f7cf6)"></i>Tu recorrido</span>
+            <span><i style="background:var(--green-soft);border:2px solid var(--green)"></i>Zona segura</span>
+          </div>
+          <div class="stats">
+            <div class="stat"><span>Más lejos</span><b id="sMax">–</b></div>
+            <div class="stat"><span>Recorrido</span><b id="sRec">–</b></div>
+            <div class="stat"><span>Tiempo fuera</span><b id="sFuera">–</b></div>
+            <div class="stat"><span>Posiciones</span><b id="sPts">0</b></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Modo prueba (sin salir de casa)</h2>
+          <div class="prueba-top">
+            <label class="switch"><input type="checkbox" id="simOn"><span></span></label>
+            <div><b>Simular el GPS</b><br><small style="color:var(--muted)">El ordenador envía posiciones y satélites falsos a la placa ·
+              📍 Universidad de Deusto (Bilbao)</small></div>
+          </div>
+          <div id="prueba-cuerpo" aria-disabled="true">
+            <div class="botones" id="presets">
+              <button class="sec" data-d="0">🏠 En el punto (0 m)</button>
+              <button class="sec" data-d="15">🚶 Cerca (15 m)</button>
+              <button class="sec" data-d="28">⚠️ Casi en el límite (28 m)</button>
+              <button class="sec" data-d="40">🚨 Fuera (40 m)</button>
+            </div>
+            <div class="botones">
+              <button class="sec" id="btnPaseo">▶️ Paseo automático</button>
+              <button class="sec" id="btnSinSenal">📡 Quitar la señal</button>
+              <button class="sec" id="btnVolver">↩️ Volver al punto</button>
+            </div>
+            <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;cursor:pointer">
+              <input type="checkbox" id="simRuido"> Ruido realista (la posición «baila» ±2 m como un GPS de verdad)
+            </label>
+            <div class="consejo" style="margin-top:12px;font-size:13.5px">
+              🖱️ <b>Haz clic en el mapa</b> para ir a ese sitio, o camina con las <b>flechas del teclado</b> (2 m por pulsación).
+            </div>
+            <p class="nota">Activa la simulación, espera a que el paso 2 se complete y pulsa el <b>botón azul</b> de la placa.
+               Si el GPS real también tiene señal, desconéctalo para que no se mezclen las posiciones.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ============ Columna derecha ============ -->
+      <div class="col">
+        <section class="card">
+          <div class="cab"><h2>Satélites</h2><span class="pill" id="satBadge">–</span></div>
+
+          <div class="checks">
+            <div class="check" id="ck1"><div class="ic">1</div><div><b id="ck1t">Módulo GPS</b><small id="ck1s">–</small></div></div>
+            <div class="check" id="ck2"><div class="ic">2</div><div><b id="ck2t">Satélites con señal</b><small id="ck2s">–</small></div></div>
+            <div class="check" id="ck3"><div class="ic">3</div><div><b id="ck3t">Posición calculada</b><small id="ck3s">–</small></div></div>
+          </div>
+
+          <div class="contador">
+            <div>
+              <div class="grande"><span id="satN">0</span><small> / 4</small></div>
+              <div class="pips" id="pips"><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div style="color:var(--muted);font-size:13.5px" id="satExpl">
+              satélites con señal útil.<br>Hacen falta al menos <b>4</b> para saber dónde estás.
+            </div>
+          </div>
+
+          <div class="cielo-fila">
+            <svg id="cielo" viewBox="-110 -110 220 220"><g id="cieloFondo"></g><g id="cieloSats"></g></svg>
+            <div>
+              <canvas id="barras"></canvas>
+              <div class="ley-sat">
+                <span><i style="background:var(--green)"></i>Señal fuerte</span>
+                <span><i style="background:var(--orange)"></i>Débil</span>
+                <span><i style="background:var(--off-border)"></i>Visto, sin señal</span>
+                <span><i style="background:#7c4dff;border-radius:2px"></i>📡 EGNOS: corrección europea, fijo en el cielo</span>
+                <span><i style="background:linear-gradient(90deg,transparent,#66768a);border-radius:2px;height:3px;vertical-align:3px"></i>Estela: últimos 30 min</span>
+              </div>
+            </div>
+          </div>
+          <div class="sat-lista" id="satLista"></div>
+          <p class="consejo" id="consejo">–</p>
+        </section>
+
+        <section class="card">
+          <h2>Luces de la placa</h2>
+          <div class="led">
+            <div class="bombilla" id="ledVerde"></div>
+            <div><b>Verde · GPS</b><small>Rápido = sin señal · Lento = listo · Fijo = punto guardado</small></div>
+            <span class="que" id="txtVerde">–</span>
+          </div>
+          <div class="led">
+            <div class="bombilla" id="ledAmarillo"></div>
+            <div><b>Amarilla · Distancia</b><small>Brilla más cuanto más te alejas</small></div>
+            <span class="que" id="txtAmarillo">–</span>
+          </div>
+          <div class="led">
+            <div class="bombilla" id="ledRojo"></div>
+            <div><b>Roja · Alarma</b><small>Se enciende al pasar de 30 m</small></div>
+            <span class="que" id="txtRojo">–</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>¿A qué distancia estás?</h2>
+          <div class="num"><span id="dist">–</span><small>metros</small></div>
+          <div class="pista">
+            <div class="fondo"></div>
+            <div class="limite"></div>
+            <div class="casa">📍</div>
+            <div class="persona" id="persona">🧍</div>
+            <div class="lbl" style="left:0">0 m</div>
+            <div class="lbl" id="lblMitad" style="left:41.65%">15 m</div>
+            <div class="lbl" id="lblLimite" style="left:83.3%;color:var(--red);font-weight:600">30 m límite</div>
+          </div>
+          <p class="frase" id="frase">Primero marca el punto con el botón azul.</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="card" style="margin:16px 0">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Qué ha pasado</h2>
+        <button class="sec" id="btnBorrarEventos" style="padding:6px 12px;font-size:13px">Borrar</button>
+      </div>
+      <ul class="eventos" id="eventos"><li class="vacio">Todavía no ha pasado nada.</li></ul>
+    </section>
+
+    <details>
+      <summary>Detalles técnicos (gráfica y datos en bruto)</summary>
+      <div class="card" style="margin-top:10px">
+        <h2>Distancia en los últimos 2 minutos</h2>
+        <canvas id="grafica"></canvas>
+        <div class="datos">
+          <div class="dato"><span>Satélites usados (GGA)</span><b id="sat">–</b></div>
+          <div class="dato"><span>HDOP</span><b id="hdop">–</b></div>
+          <div class="dato"><span>Latitud</span><b id="lat">–</b></div>
+          <div class="dato"><span>Longitud</span><b id="lon">–</b></div>
+          <div class="dato"><span>PWM amarillo (CCR1)</span><b id="pwm">–</b></div>
+          <div class="dato"><span>Tiempo en marcha</span><b id="tick">–</b></div>
+        </div>
+        <pre id="log"></pre>
+      </div>
+    </details>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const M_POR_GRADO = 111194.92664455874;
+const SIM_LAT0 = 43.27095019229442, SIM_LON0 = -2.939691651825201;   // Universidad de Deusto, Bilbao
+const SIM_K = Math.cos(SIM_LAT0 * Math.PI / 180);
+const SNR_FUERTE = 25;
+const ZOOMS = [10, 20, 35, 50, 75, 100, 150, 200, 350, 500, 1000, 2000];
+
+/* ============================ Tema claro / oscuro ============================ */
+let temaCache = null;
+function C(nombre) {                        // Color actual de una variable CSS (para SVG y canvas)
+  if (!temaCache) temaCache = getComputedStyle(document.documentElement);
+  return temaCache.getPropertyValue("--" + nombre).trim();
+}
+function ponerTema(t) {
+  document.documentElement.dataset.tema = t;
+  $("btnTema").textContent = t === "oscuro" ? "☀️" : "🌙";
+  temaCache = null;
+  try { localStorage.setItem("geocerca.tema", t); } catch (e) {}
+  if (st) { pintar(); pintarSatelites(); }
+}
+$("btnTema").onclick = () => ponerTema(document.documentElement.dataset.tema === "oscuro" ? "claro" : "oscuro");
+
+let port = null, reader = null, writer = null, leyendo = false;
+let ultimoDato = 0, st = null, sats = { vis: 0, lista: [], t: 0 };
+const historial = [];
+let rastro = [];                          // {lat, lon, t}
+let recorrido = 0, maxDist = 0, tiempoFuera = 0, ultimaT = 0;
+let origenClave = "";
+let centro = "punto", zoom = null;        // zoom null = auto (radio visible en metros)
+let buscandoDesde = null;
+// Posicion simulada en metros respecto a Deusto (norte, este). simDist: boton elegido (null = manual)
+let simN = 0, simE = 0, simDist = 0, paseo = false, sinSenal = false, paseoInicio = 0;
+let vista = null;                         // Transformacion actual del mapa (para clic -> coordenadas)
+{                                           // Tema guardado (oscuro por defecto)
+  let t = "oscuro";
+  try { t = localStorage.getItem("geocerca.tema") || "oscuro"; } catch (e) {}
+  ponerTema(t);
+}
+
+if (!("serial" in navigator)) {
+  $("aviso").style.display = "block";
+  $("btnConectar").disabled = $("btnConectar2").disabled = true;
+}
+
+/* ============================ Conexion ============================ */
+// auto = true: reconexion automatica (sin mensajes de error si el puerto esta ocupado)
+async function conectar(puerto, auto) {
+  if (port) return;
+  try {
+    const previos = await navigator.serial.getPorts();
+    port = puerto || (previos.length === 1 ? previos[0]
+         : await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0483 }] }));
+  } catch (e) { port = null; return; }
+  try { await port.open({ baudRate: 115200 }); }
+  catch (e) {
+    port = null;
+    if (!auto) setConexion("No se pudo abrir el puerto. ¿Lo usa otro programa?", "bad");
+    return;
+  }
+  writer = port.writable.getWriter();
+  $("btnConectar").hidden = true; $("btnDesconectar").hidden = false;
+  $("portada").hidden = true; $("panel").hidden = false;
+  setConexion("Placa conectada", "ok");
+  evento("🔌", auto ? "Placa conectada automáticamente" : "Placa conectada");
+  ultimoDato = performance.now();
+  leer();
+}
+$("btnConectar").onclick = () => conectar();
+$("btnConectar2").onclick = () => conectar();
+$("btnDesconectar").onclick = () => desconectar();
+
+// Reconexion automatica: al abrir la pagina y al volver a enchufar el USB
+// (solo con una placa que ya se haya autorizado antes en este navegador)
+if ("serial" in navigator) {
+  navigator.serial.getPorts().then(ps => { if (ps.length === 1) conectar(ps[0], true); });
+  navigator.serial.addEventListener("connect", e => conectar(e.target, true));
+}
+
+async function desconectar() {
+  if (port) evento("🔌", "Placa desconectada");
+  leyendo = false;
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = reader = writer = null; st = null;
+  $("btnConectar").hidden = false; $("btnDesconectar").hidden = true; $("fuente").hidden = true;
+  $("portada").hidden = false; $("panel").hidden = true;
+  setConexion("Placa desconectada", "");
+}
+
+async function leer() {
+  leyendo = true;
+  const dec = new TextDecoder();
+  let resto = "";
+  while (leyendo && port && port.readable) {
+    reader = port.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        resto += dec.decode(value, { stream: true });
+        let i;
+        while ((i = resto.indexOf("\n")) >= 0) {
+          const l = resto.slice(0, i).trim();
+          resto = resto.slice(i + 1);
+          if (l) procesarLinea(l);
+        }
+        if (resto.length > 2000) resto = "";
+      }
+    } catch (e) { }
+    finally { try { reader.releaseLock(); } catch (e) {} }
+    if (!leyendo) break;
+  }
+  if (leyendo) desconectar();
+}
+if ("serial" in navigator) navigator.serial.addEventListener("disconnect", () => desconectar());
+function setConexion(t, c) { $("conexion").textContent = t; $("conexion").className = "pill " + (c || ""); }
+
+/* ============================ Datos ============================ */
+function claves(linea) {
+  const kv = {};
+  for (const par of linea.split(/\s+/)) { const j = par.indexOf("="); if (j > 0) kv[par.slice(0, j)] = par.slice(j + 1); }
+  return kv;
+}
+
+function procesarLinea(linea) {
+  log(linea);
+  if (linea.startsWith("SAT ")) {
+    const kv = claves(linea);
+    sats = {
+      vis: +kv.VIS || 0, t: performance.now(),
+      lista: (kv.L || "").split(",").filter(Boolean).map(s => {
+        const [prn, el, az, snr] = s.split(":").map(Number); return { prn, el, az, snr };
+      }),
+    };
+    guardarEstelas(sats.lista);
+    pintarSatelites();
+    return;
+  }
+  if (!linea.startsWith("GPS=")) return;
+  const kv = claves(linea);
+  const ant = st;
+  st = {
+    gps: kv.GPS === "1", sat: +kv.SAT || 0, hdop: parseFloat(kv.HDOP) || 0,
+    lat: parseFloat(kv.LAT) || 0, lon: parseFloat(kv.LON) || 0,
+    origen: kv.ORIGEN === "1", lat0: parseFloat(kv.LAT0) || 0, lon0: parseFloat(kv.LON0) || 0,
+    d: parseFloat(kv.D) || 0, r: parseFloat(kv.R) || 30, fuera: kv.FUERA === "1",
+    pwm: parseInt(kv.PWM, 10) || 0, t: parseInt(kv.T, 10) || 0,
+    vis: +kv.VIS || 0, sen: +kv.SEN || 0, rx: kv.RX === "1", sim: kv.SIM === "1", src: +kv.SRC,
+  };
+  ultimoDato = performance.now();
+
+  // Nuevo punto guardado: empezar el rastro desde cero
+  const clave = st.origen ? st.lat0 + "," + st.lon0 : "";
+  if (clave !== origenClave) { origenClave = clave; if (clave) limpiarRastro(); }
+  detectarEventos(ant, clave);
+
+  // Rastro y estadisticas
+  const dt = ultimaT ? Math.max(0, Math.min(2000, st.t - ultimaT)) : 0;
+  ultimaT = st.t;
+  if (st.gps) {
+    const u = rastro[rastro.length - 1];
+    if (!u || u.lat !== st.lat || u.lon !== st.lon) {
+      if (u) recorrido += distM(u, st);
+      rastro.push({ lat: st.lat, lon: st.lon, t: Date.now() });
+      if (rastro.length > 900) rastro.shift();
+    }
+    if (st.origen) maxDist = Math.max(maxDist, st.d);
+  }
+  if (st.origen && st.fuera) tiempoFuera += dt;
+
+  buscandoDesde = st.gps ? null : (buscandoDesde ?? Date.now());
+
+  const ahora = Date.now();
+  historial.push({ t: ahora, d: st.origen && st.gps ? st.d : null });
+  while (historial.length && ahora - historial[0].t > 120000) historial.shift();
+
+  pintar();
+}
+
+function distM(a, b) {
+  const k = Math.cos(a.lat * Math.PI / 180);
+  return Math.hypot((b.lon - a.lon) * k * M_POR_GRADO, (b.lat - a.lat) * M_POR_GRADO);
+}
+
+function limpiarRastro() {
+  rastro = st && st.gps ? [{ lat: st.lat, lon: st.lon, t: Date.now() }] : [];
+  recorrido = 0; maxDist = st && st.origen && st.gps ? st.d : 0; tiempoFuera = 0;
+  if (st) pintar();
+}
+$("btnLimpiar").onclick = limpiarRastro;
+
+/* ============================ Historial de eventos ============================ */
+let ultimaClaveEvento = null;
+
+function evento(icono, texto, clase) {
+  const ul = $("eventos");
+  const vacio = ul.querySelector(".vacio");
+  if (vacio) vacio.remove();
+  const li = document.createElement("li");
+  if (clase) li.className = clase;
+  const t = document.createElement("time");
+  t.textContent = new Date().toLocaleTimeString();
+  li.append(t, icono + " " + texto);
+  ul.prepend(li);                                  // Lo mas reciente arriba
+  while (ul.children.length > 100) ul.lastChild.remove();
+}
+$("btnBorrarEventos").onclick = () => { $("eventos").innerHTML = '<li class="vacio">Todavía no ha pasado nada.</li>'; };
+
+function detectarEventos(ant, clave) {
+  if (ant && st.t + 1000 < ant.t) evento("🔄", "La placa se ha reiniciado (se ha borrado el punto guardado)");
+  if (st.gps && (!ant || !ant.gps)) evento("📡", `Señal GPS encontrada (${st.sat} satélites)`, "verde");
+  if (!st.gps && ant && ant.gps) evento("⚠️", "Se ha perdido la señal GPS");
+  if (clave && ultimaClaveEvento !== null && clave !== ultimaClaveEvento) evento("📍", "Punto guardado: nueva zona de " + st.r + " m");
+  ultimaClaveEvento = clave;
+  if (ant && st.origen) {
+    if (st.fuera && !ant.fuera) evento("🚨", "Has salido de la zona (" + metros(st.d) + ")", "rojo");
+    if (!st.fuera && ant.fuera) evento("✅", "Has vuelto a la zona (" + metros(st.d) + ")", "verde");
+  }
+}
+
+/* ============================ Descargar recorrido (.gpx) ============================ */
+function descargarRecorrido() {
+  if (rastro.length < 2) { evento("ℹ️", "Aún no hay recorrido que descargar: muévete un poco con GPS"); return; }
+  const f = n => n.toFixed(6);
+  const puntos = rastro.map(p =>
+    `      <trkpt lat="${f(p.lat)}" lon="${f(p.lon)}"><time>${new Date(p.t).toISOString()}</time></trkpt>`).join("\n");
+  const origen = st && st.origen ? `  <wpt lat="${f(st.lat0)}" lon="${f(st.lon0)}"><name>Punto guardado</name></wpt>\n` : "";
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Geocerca GPS" xmlns="http://www.topografix.com/GPX/1/1">
+${origen}  <trk><name>Recorrido geocerca</name><trkseg>
+${puntos}
+  </trkseg></trk>
+</gpx>
+`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
+  const d = new Date(), dd = n => String(n).padStart(2, "0");
+  a.download = `recorrido_${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}_${dd(d.getHours())}${dd(d.getMinutes())}.gpx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  evento("⬇️", `Recorrido descargado (${rastro.length} posiciones)`);
+}
+$("btnDescargar").onclick = descargarRecorrido;
+
+function log(l) {
+  const el = $("log");
+  const abajo = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+  el.textContent += new Date().toLocaleTimeString() + "  " + l + "\n";
+  if (el.textContent.length > 40000) el.textContent = el.textContent.slice(-30000);
+  if (abajo) el.scrollTop = el.scrollHeight;
+}
+
+/* ============================ Pintado general ============================ */
+function setEstado(clase, icono, titulo, texto) {
+  $("estado").className = "estado " + clase;
+  $("estadoIcono").textContent = icono;
+  $("estadoTitulo").textContent = titulo;
+  $("estadoTexto").innerHTML = texto;
+}
+function mmss(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function metros(m) { return m >= 1000 ? (m / 1000).toFixed(2) + " km" : m.toFixed(m < 100 ? 1 : 0) + " m"; }
+
+function pintar() {
+  if (!st) return;
+  const R = st.r;
+
+  // Fuente de datos
+  const usandoSim = $("simOn").checked || st.src === 1;
+  $("fuente").hidden = false;
+  $("fuente").textContent = usandoSim ? "Simulador" : "GPS real";
+  $("fuente").className = "pill " + (usandoSim ? "sim" : st.rx ? "ok" : "bad");
+
+  // Pasos
+  const paso = !st.gps && !st.origen ? 2 : !st.origen ? 3 : 4;
+  for (let i = 1; i <= 4; i++) $("p" + i).className = "paso" + (i < paso ? " hecho" : i === paso ? " actual" : "");
+  if (st.origen && !st.gps) $("p2").className = "paso actual";
+  $("p2txt").textContent = st.gps ? `${st.sat} satélites en uso` : `${Math.min(st.sen, 99)} de 4 satélites`;
+
+  // Mensaje principal
+  const sinModulo = !st.rx && !$("simOn").checked && !st.sim;
+  if (sinModulo && !st.gps) {
+    setEstado("rojo", "🔌", "No llegan datos del GPS",
+      "Revisa los cables del módulo: <b>SIO → CN10 pin 33</b>, <b>VCC → 5V</b> y <b>GND</b>.");
+  } else if (!st.gps && !st.origen) {
+    setEstado("", "🛰️", "Buscando satélites…",
+      `Hay <b>${st.sen}</b> de 4 satélites con señal. Pon la antena mirando al cielo, al aire libre o junto a una ventana.`);
+  } else if (!st.gps) {
+    setEstado("", "📡", "Se ha perdido la señal GPS",
+      `El punto sigue guardado. La luz roja se queda como estaba (${st.fuera ? "<b>encendida</b>" : "apagada"}) hasta recuperar la señal.`);
+  } else if (!st.origen) {
+    setEstado("azul", "👆", "¡Listo! Pulsa el botón azul",
+      "Colócate en el punto que quieres vigilar y pulsa el <b>botón azul (B1)</b> de la placa.");
+  } else if (st.fuera) {
+    setEstado("rojo", "🚨", "¡Te has alejado demasiado!",
+      `Estás a <b>${st.d.toFixed(1)} m</b> del punto. Vuelve a menos de ${R} m.`);
+  } else {
+    setEstado("verde", "✅", "Estás dentro de la zona",
+      `Estás a <b>${st.d.toFixed(1)} m</b> del punto. Te quedan <b>${(R - st.d).toFixed(1)} m</b> hasta el límite.`);
+  }
+
+  // LEDs (texto)
+  $("txtVerde").textContent = !st.gps ? "Parpadeo rápido" : !st.origen ? "Parpadeo lento" : "Encendida";
+  $("txtAmarillo").textContent = st.pwm === 0 ? "Apagada" : `Brillo ${Math.round(st.pwm / 10)} %`;
+  $("txtRojo").textContent = st.fuera ? "¡ENCENDIDA!" : "Apagada";
+  $("txtRojo").style.background = st.fuera ? "var(--red)" : "";
+  $("txtRojo").style.color = st.fuera ? "#fff" : "";
+
+  // Distancia
+  const hay = st.origen && st.gps;
+  $("dist").textContent = hay ? st.d.toFixed(1) : "–";
+  $("dist").style.color = !hay ? "var(--muted)" : st.fuera ? "var(--red)" : "var(--text)";
+  $("persona").style.left = (hay ? Math.min(st.d / (R * 1.2), 1) * 100 : 0) + "%";
+  $("persona").textContent = !hay ? "🧍" : st.fuera ? "🏃" : st.d < 1 ? "🧍" : "🚶";
+  $("lblMitad").textContent = Math.round(R / 2) + " m";
+  $("lblLimite").textContent = R + " m límite";
+  $("frase").innerHTML = !st.origen ? "Primero marca el punto con el botón azul."
+    : !st.gps ? "Sin señal: no se puede medir la distancia ahora mismo."
+    : st.fuera ? `🔴 Has pasado el límite por <b>${(st.d - R).toFixed(1)} m</b>.`
+    : st.d < 1 ? "Estás justo en el punto guardado."
+    : `La luz amarilla está al <b>${Math.round(st.pwm / 10)} %</b>: cuanto más te acerques a ${R} m, más brillará.`;
+
+  // Estadisticas del mapa
+  $("sMax").textContent = st.origen ? metros(maxDist) : "–";
+  $("sRec").textContent = rastro.length > 1 ? metros(recorrido) : "–";
+  $("sFuera").textContent = st.origen ? mmss(tiempoFuera) : "–";
+  $("sPts").textContent = rastro.length;
+
+  // Tecnico
+  $("sat").textContent = st.sat; $("hdop").textContent = st.hdop.toFixed(1);
+  $("lat").textContent = st.gps ? st.lat.toFixed(6) + "°" : "–";
+  $("lon").textContent = st.gps ? st.lon.toFixed(6) + "°" : "–";
+  $("pwm").textContent = `${st.pwm} / 1000`; $("tick").textContent = (st.t / 1000).toFixed(0) + " s";
+
+  pintarSatelites();
+  pintarMapa();
+  pintarGrafica();
+}
+
+/* ============================ LEDs animados ============================ */
+function animar() {
+  const ahora = performance.now();
+  const vivo = st && ahora - ultimoDato < 1500;
+  if (port && st && !vivo)
+    setEstado("rojo", "🔌", "La placa no responde", "Comprueba el cable USB o pulsa el botón negro (reset) de la placa.");
+  let v = 0, a = 0, r = 0;
+  if (vivo) {
+    v = !st.gps ? (Math.floor(ahora / 100) % 2 ? 0 : 1) : !st.origen ? (Math.floor(ahora / 500) % 2 ? 0 : 1) : 1;
+    a = st.pwm / 1000; r = st.fuera ? 1 : 0;
+  }
+  luz($("ledVerde"), v, "31,164,99"); luz($("ledAmarillo"), a, "244,180,0"); luz($("ledRojo"), r, "229,57,59");
+  if (st && !st.gps && buscandoDesde) $("ck3s").textContent = `Buscando desde hace ${mmss(Date.now() - buscandoDesde)}`;
+  requestAnimationFrame(animar);
+}
+function luz(el, n, rgb) {
+  if (n <= 0) { el.style.background = C("off"); el.style.borderColor = C("off-border"); el.style.boxShadow = "none"; return; }
+  el.style.background = `rgba(${rgb},${0.3 + 0.7 * n})`; el.style.borderColor = `rgb(${rgb})`;
+  el.style.boxShadow = `0 0 ${6 + 22 * n}px rgba(${rgb},${0.35 + 0.5 * n})`;
+}
+requestAnimationFrame(animar);
+
+/* ============================ Satelites ============================ */
+function colorSnr(s) { return s <= 0 ? C("off-border") : s >= SNR_FUERTE ? C("green") : C("orange"); }
+
+function check(id, estado, titulo, sub) {
+  $(id).className = "check " + estado;
+  $(id).querySelector(".ic").textContent = estado === "ok" ? "✓" : estado === "bad" ? "✕" : estado === "wait" ? "◔" : "·";
+  $(id + "t").textContent = titulo; $(id + "s").textContent = sub;
+}
+
+function pintarSatelites() {
+  if (!st) return;
+  const satFresco = performance.now() - sats.t < 5000;
+  const lista = satFresco ? sats.lista : [];
+  const conSenal = lista.filter(s => s.snr > 0).length || st.sen;
+  const fuertes = lista.filter(s => s.snr >= SNR_FUERTE).length;
+  const simul = $("simOn").checked || st.sim;
+
+  // Paso 1: modulo
+  if (st.rx) check("ck1", "ok", "Módulo GPS conectado", "Llegan datos del GPS a la placa");
+  else if (simul) check("ck1", "ok", "Usando el simulador", "El ordenador hace de GPS");
+  else check("ck1", "bad", "No llegan datos del GPS", "Revisa: SIO → CN10 pin 33 (con 1 kΩ), VCC → 5V, GND → GND");
+
+  // Paso 2: satelites
+  const n = Math.min(conSenal, 99);
+  if (!st.rx && !simul) check("ck2", "", "Satélites con señal", "Primero hay que conectar el módulo");
+  else if (n >= 4) check("ck2", "ok", `${n} satélites con señal`, `${sats.vis || n} a la vista · ${fuertes} con señal fuerte`);
+  else check("ck2", "wait", `${n} de 4 satélites con señal`,
+             (sats.vis ? `${sats.vis} a la vista, ` : "") + `faltan ${4 - n}`);
+
+  // Paso 3: posicion
+  if (st.gps) check("ck3", "ok", "Posición calculada", `Usando ${st.sat} satélites · precisión ${st.hdop <= 1.5 ? "buena" : st.hdop <= 3 ? "aceptable" : "regular"} (HDOP ${st.hdop.toFixed(1)})`);
+  else if (!st.rx && !simul) check("ck3", "", "Posición calculada", "–");
+  else check("ck3", "wait", "Calculando posición…", buscandoDesde ? `Buscando desde hace ${mmss(Date.now() - buscandoDesde)}` : "");
+
+  // Contador grande
+  $("satN").textContent = n;
+  $("satN").style.color = n >= 4 ? "var(--green)" : n > 0 ? "var(--orange)" : "var(--muted)";
+  [...$("pips").children].forEach((p, i) => p.classList.toggle("on", i < n));
+  $("satBadge").textContent = st.gps ? "Posición OK" : n >= 4 ? "Casi listo" : "Buscando";
+  $("satBadge").className = "pill " + (st.gps ? "ok" : n >= 4 ? "sim" : "");
+
+  // Consejo
+  const c = $("consejo");
+  if (!st.rx && !simul) { c.className = "consejo rojo"; c.innerHTML = "🔌 La placa no recibe nada del módulo GPS. Comprueba que el pin <b>/RAW</b> del GPS va a GND y que el módulo tiene luz."; }
+  else if (st.gps) { c.className = "consejo verde"; c.innerHTML = "✅ El GPS sabe dónde estás. Cuantos más satélites con señal fuerte, más precisa es la posición."; }
+  else if (sats.vis === 0 && n === 0) { c.className = "consejo"; c.innerHTML = "🏠 No se ve ningún satélite. Dentro de casa casi nunca hay señal: sal al exterior o acerca la antena a una ventana. La primera vez puede tardar hasta 10–15 minutos."; }
+  else { c.className = "consejo"; c.innerHTML = `⏳ Ya se ven satélites, pero hacen falta 4 con señal. Espera quieto con la antena hacia el cielo; suele tardar de 1 a 5 minutos al aire libre.`; }
+
+  pintarCielo(lista);
+  pintarBarras(lista);
+}
+
+/* ---- Identificar cada satelite por su numero (PRN) ----
+ * 1-32: GPS. Satelites de correccion (SBAS): unos receptores los numeran 120-158
+ * y otros 33-64 (= numero real - 87). EGNOS es el sistema europeo. */
+const EGNOS = [120, 121, 123, 124, 126, 136], WAAS = [131, 133, 135, 138];
+function tipoSat(prn) {
+  const real = prn >= 33 && prn <= 64 ? prn + 87 : prn;
+  if (prn >= 1 && prn <= 32) return { sbas: false, nombre: `GPS ${prn}`, desc: "Satélite GPS (EE. UU.), órbita a 20 200 km" };
+  if (real >= 120 && real <= 158) {
+    const sis = EGNOS.includes(real) ? "EGNOS" : WAAS.includes(real) ? "WAAS" : "SBAS";
+    const zona = sis === "EGNOS" ? "europeo" : sis === "WAAS" ? "de EE. UU." : "de corrección";
+    return { sbas: true, nombre: `${sis} ${real}`,
+             desc: `Satélite ${zona} geoestacionario (36 000 km): no se mueve en el cielo y envía correcciones para mejorar la precisión` };
+  }
+  return { sbas: false, nombre: `Satélite ${prn}`, desc: "Satélite de otro sistema" };
+}
+
+/* ---- Estelas: posicion de cada satelite en el cielo en los ultimos 30 min ---- */
+const ESTELA_MS = 30 * 60 * 1000;
+const estelas = new Map();                 // prn -> [{el, az, t}]
+function guardarEstelas(lista) {
+  const ahora = Date.now();
+  for (const s of lista) {
+    if (!s.prn || (s.el === 0 && s.az === 0)) continue;       // Sin posicion conocida
+    const e = estelas.get(s.prn) || [];
+    const u = e[e.length - 1];
+    if (!u || u.el !== s.el || u.az !== s.az) e.push({ el: s.el, az: s.az, t: ahora });
+    estelas.set(s.prn, e);
+  }
+  for (const [prn, e] of estelas) {
+    while (e.length && ahora - e[0].t > ESTELA_MS) e.shift();
+    if (!e.length) estelas.delete(prn);
+  }
+}
+function cieloXY(el, az) {
+  const rr = 100 * (1 - Math.min(90, el) / 90), a = az * Math.PI / 180;
+  return [rr * Math.sin(a), -rr * Math.cos(a)];
+}
+
+/* Vista del cielo: centro = justo encima, borde = horizonte */
+/* Fondo nocturno: se dibuja una sola vez para que las estrellas titilen sin cortes */
+function pintarFondoCielo() {
+  let semilla = 7;                                       // Aleatorio con semilla: siempre el mismo cielo
+  const azar = () => ((semilla = (semilla * 16807) % 2147483647) - 1) / 2147483646;
+  let h = `<defs>
+    <radialGradient id="noche" cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#060b1a"/><stop offset=".65" stop-color="#0b1633"/>
+      <stop offset=".92" stop-color="#162a57"/><stop offset="1" stop-color="#24427c"/>
+    </radialGradient>
+    <radialGradient id="via" cx="0" cy="0" r="1"><stop offset="0" stop-color="#9fb6ff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#9fb6ff" stop-opacity="0"/></radialGradient>
+    <filter id="brillo" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="disco"><circle r="100"/></clipPath>
+  </defs>
+  <circle r="104" fill="none" stroke="#3b63b5" stroke-opacity=".35" stroke-width="5"/>
+  <circle r="100" fill="url(#noche)"/>
+  <g clip-path="url(#disco)">
+    <ellipse rx="120" ry="24" transform="rotate(-35)" fill="url(#via)"/>`;   // Via lactea
+  for (let i = 0; i < 110; i++) {
+    const r = 100 * Math.sqrt(azar()), a = azar() * 2 * Math.PI;
+    const tam = azar() < 0.9 ? 0.25 + azar() * 0.55 : 0.9 + azar() * 0.6;
+    const titila = azar() < 0.35 ? ` class="titila" style="animation-delay:-${(azar() * 3.5).toFixed(2)}s"` : "";
+    h += `<circle cx="${(r * Math.cos(a)).toFixed(1)}" cy="${(r * Math.sin(a)).toFixed(1)}" r="${tam.toFixed(2)}" fill="#fff" opacity="${(0.35 + azar() * 0.6).toFixed(2)}"${titila}/>`;
+  }
+  h += `</g>`;
+  // Alturas sobre el horizonte y ejes
+  for (const r of [66.7, 33.3]) h += `<circle r="${r}" fill="none" stroke="#fff" stroke-opacity=".12" stroke-dasharray="2 3"/>`;
+  h += `<line x1="-100" y1="0" x2="100" y2="0" stroke="#fff" stroke-opacity=".07"/><line x1="0" y1="-100" x2="0" y2="100" stroke="#fff" stroke-opacity=".07"/>`;
+  for (const [r, t] of [[66.7, "30°"], [33.3, "60°"]])
+    h += `<text x="${(r * 0.38).toFixed(1)}" y="${(-r * 0.925 + 3).toFixed(1)}" font-size="6.5" fill="#fff" fill-opacity=".38">${t}</text>`;
+  h += `<text x="0" y="3" font-size="9" fill="#fff" fill-opacity=".3" text-anchor="middle">+</text>`;
+  for (const [t, x, y] of [["N", 0, -90], ["S", 0, 97], ["E", 94, 3.5], ["O", -94, 3.5]])
+    h += `<text x="${x}" y="${y}" font-size="10" font-weight="700" fill="#cfe0ff" fill-opacity=".85" text-anchor="middle">${t}</text>`;
+  $("cieloFondo").innerHTML = h;
+}
+pintarFondoCielo();
+
+function pintarCielo(lista) {
+  let h = "";
+  if (!lista.length) {
+    h += `<text x="0" y="-4" font-size="10" fill="#fff" fill-opacity=".6" text-anchor="middle">ningún satélite</text>`;
+    h += `<text x="0" y="10" font-size="10" fill="#fff" fill-opacity=".6" text-anchor="middle">a la vista</text>`;
+  }
+  // Estelas (debajo de los satelites): segmentos cada vez mas opacos hacia el presente
+  for (const s of lista) {
+    const e = estelas.get(s.prn);
+    if (!e || e.length < 2) continue;
+    const col = tipoSat(s.prn).sbas ? "#b39dff" : "#bcd0ff";
+    for (let i = 1; i < e.length; i++) {
+      const [x1, y1] = cieloXY(e[i - 1].el, e[i - 1].az), [x2, y2] = cieloXY(e[i].el, e[i].az);
+      h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-opacity="${(0.06 + 0.5 * i / e.length).toFixed(2)}"/>`;
+    }
+  }
+  // Satelites: con señal brillan; sin señal son un contorno discontinuo
+  for (const s of lista) {
+    const [x, y] = cieloXY(s.el, s.az), t = tipoSat(s.prn), on = s.snr > 0;
+    const col = on ? (t.sbas ? "#8b5cff" : colorSnr(s.snr)) : "rgba(255,255,255,.06)";
+    const r = on ? 6.5 + Math.min(s.snr, 50) / 10 : 6.5;
+    const borde = on ? `stroke="#fff" stroke-opacity=".85" stroke-width="1"`
+                     : `stroke="#fff" stroke-opacity=".45" stroke-width="1" stroke-dasharray="2 1.5"`;
+    const info = `${t.nombre} · ${s.el}° de altura · rumbo ${s.az}° · señal ${on ? s.snr + " dB" : "ninguna"}\n${t.desc}`;
+    h += `<g${on ? ' filter="url(#brillo)"' : ""}><title>${info}</title>`;
+    h += t.sbas ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="2.5" fill="${col}" ${borde}/>`
+                : `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" ${borde}/>`;
+    const etiqueta = t.sbas && s.prn < 100 ? s.prn + 87 : s.prn;
+    h += `<text x="${x}" y="${y + 3.2}" font-size="${etiqueta > 99 ? 7 : 8.5}" font-weight="700" fill="#fff" fill-opacity="${on ? 1 : 0.6}" text-anchor="middle">${etiqueta}</text></g>`;
+  }
+  $("cieloSats").innerHTML = h;
+
+  // Lista con el nombre de cada satelite (los que tienen señal primero)
+  $("satLista").innerHTML = [...lista].sort((a, b) => b.snr - a.snr).map(s => {
+    const t = tipoSat(s.prn);
+    const cls = t.sbas ? "sbas" + (s.snr > 0 ? "" : " off") : s.snr > 0 ? "on" : "";
+    return `<span class="${cls}" title="${t.desc}">${t.sbas ? "📡 " : "🛰️ "}${t.nombre} · ${s.snr > 0 ? s.snr + " dB" : "sin señal"}</span>`;
+  }).join("");
+}
+
+/* Barras de intensidad de senal por satelite */
+function pintarBarras(lista) {
+  const c = $("barras"), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (!w) return;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  g.font = "11px Segoe UI, system-ui";
+  const base = h - 18, alto = base - 8, MAX = 50;
+  // linea de senal fuerte
+  const yF = base - SNR_FUERTE / MAX * alto;
+  g.strokeStyle = C("line"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(0, yF); g.lineTo(w, yF); g.stroke(); g.setLineDash([]);
+  if (!lista.length) {
+    g.fillStyle = C("faint"); g.textAlign = "center"; g.fillText("Sin satélites a la vista", w / 2, base / 2 + 4); return;
+  }
+  const orden = [...lista].sort((a, b) => b.snr - a.snr);
+  const ancho = Math.min(26, (w - 4) / orden.length - 4);
+  orden.forEach((s, i) => {
+    const x = 2 + i * (ancho + 4), v = Math.max(s.snr, 1.5);
+    const y = base - Math.min(v, MAX) / MAX * alto;
+    const t = tipoSat(s.prn);
+    g.fillStyle = t.sbas && s.snr > 0 ? "#7c4dff" : colorSnr(s.snr);
+    g.beginPath(); g.roundRect ? g.roundRect(x, y, ancho, base - y, 4) : g.rect(x, y, ancho, base - y); g.fill();
+    g.fillStyle = C("muted"); g.textAlign = "center";
+    g.fillText(t.sbas && s.prn < 100 ? s.prn + 87 : s.prn, x + ancho / 2, h - 4);
+    if (s.snr > 0 && ancho >= 16) { g.fillStyle = "#fff"; g.font = "bold 10px Segoe UI"; g.fillText(s.snr, x + ancho / 2, Math.min(y + 13, base - 3)); g.font = "11px Segoe UI, system-ui"; }
+  });
+}
+
+/* ============================ Mapa ============================ */
+function paso(radio) {             // separacion bonita de los anillos
+  for (const p of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]) if (radio / p <= 5) return p;
+  return 2000;
+}
+
+/* ---- Fondo de satelite (teselas Esri World Imagery, proyeccion Web Mercator) ---- */
+const SVGNS = "http://www.w3.org/2000/svg";
+const SAT_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const SAT_ZMAX = 19;
+const teselas = new Map();                 // url -> <image> ya creada (se reutiliza: sin parpadeo)
+let satelite = false;
+try { satelite = localStorage.getItem("geocerca.satelite") === "1"; } catch (e) {}
+
+function lonATx(lon, n) { return (lon + 180) / 360 * n; }
+function latATy(lat, n) { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n; }
+function txALon(x, n) { return x / n * 360 - 180; }
+function tyALat(y, n) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI; }
+
+// ref: punto de referencia; k: cos(lat); s: unidades SVG por metro; cx, cy: centro (m)
+function pintarSatelite(ref, k, s, cx, cy) {
+  const g = $("capaSat");
+  if (!satelite) { g.replaceChildren(); return; }
+
+  // Elegir el nivel de zoom de las teselas segun los metros por pixel de pantalla
+  const px = ($("mapa").clientWidth || 600) / 260 * (window.devicePixelRatio || 1);
+  const mpp = 1 / (s * px);
+  const z = Math.max(1, Math.min(SAT_ZMAX, Math.round(Math.log2(156543.034 * k / mpp))));
+  const n = 2 ** z;
+
+  // Rectangulo visible (metros) -> grados -> teselas
+  const lonDe = x => ref.lon + x / (k * M_POR_GRADO), latDe = y => ref.lat - y / M_POR_GRADO;
+  const x0 = Math.floor(lonATx(lonDe(cx - 130 / s), n)), x1 = Math.floor(lonATx(lonDe(cx + 130 / s), n));
+  const y0 = Math.floor(latATy(latDe(cy - 100 / s), n)), y1 = Math.floor(latATy(latDe(cy + 100 / s), n));
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 80) { g.replaceChildren(); return; }
+
+  const X = lon => ((lon - ref.lon) * k * M_POR_GRADO - cx) * s;
+  const Y = lat => (-(lat - ref.lat) * M_POR_GRADO - cy) * s;
+  const usadas = [];
+  for (let ty = y0; ty <= y1; ty++) {
+    if (ty < 0 || ty >= n) continue;
+    for (let tx = x0; tx <= x1; tx++) {
+      const url = SAT_URL(z, ((tx % n) + n) % n, ty);
+      let im = teselas.get(url);
+      if (!im) {
+        im = document.createElementNS(SVGNS, "image");
+        im.setAttribute("href", url);
+        im.setAttribute("preserveAspectRatio", "none");
+        im.addEventListener("error", () => im.setAttribute("visibility", "hidden"));
+        teselas.set(url, im);
+      }
+      const ix = X(txALon(tx, n)), iy = Y(tyALat(ty, n));
+      im.setAttribute("x", ix); im.setAttribute("y", iy);
+      im.setAttribute("width", X(txALon(tx + 1, n)) - ix + 0.4);     // +0.4: sin rendijas
+      im.setAttribute("height", Y(tyALat(ty + 1, n)) - iy + 0.4);
+      usadas.push(im);
+    }
+  }
+  g.replaceChildren(...usadas);
+  if (teselas.size > 400) {                         // Limitar la memoria usada
+    for (const [u, im] of teselas) { if (!im.isConnected) teselas.delete(u); if (teselas.size <= 200) break; }
+  }
+}
+
+function pintarMapa() {
+  const svg = $("capaDatos");
+  const hayPos = rastro.length > 0;
+  $("mapaVacio").hidden = hayPos || st.origen;
+  $("bSat").classList.toggle("on", satelite);
+  if (!hayPos && !st.origen) { svg.innerHTML = ""; $("capaSat").replaceChildren(); return; }
+
+  const R = st.r;
+  const ref = st.origen ? { lat: st.lat0, lon: st.lon0 } : rastro[0];
+  const k = Math.cos(ref.lat * Math.PI / 180);
+  const xy = p => [(p.lon - ref.lon) * k * M_POR_GRADO, -(p.lat - ref.lat) * M_POR_GRADO];
+  const yo = hayPos ? xy(rastro[rastro.length - 1]) : [0, 0];
+
+  // Centro de la vista
+  const [cx, cy] = centro === "yo" && hayPos ? yo : [0, 0];
+
+  // Radio visible (metros que caben del centro al borde vertical)
+  let visible;
+  if (zoom) visible = zoom;
+  else {
+    visible = st.origen ? R * 1.35 : 25;
+    for (const p of rastro) { const [x, y] = xy(p); visible = Math.max(visible, Math.hypot(x - cx, y - cy) * 1.15); }
+    if (centro === "yo" && st.origen) visible = Math.max(visible, Math.hypot(cx, cy) * 0.5);
+  }
+  ultimoVisible = visible;
+  const s = 92 / visible;                                   // metros -> unidades SVG
+  const X = x => (x - cx) * s, Y = y => (y - cy) * s;
+  const p = paso(visible);
+  vista = { ref, k, s, cx, cy };
+  pintarSatelite(ref, k, s, cx, cy);
+  // Sobre la foto: lineas claras y textos con borde para que se lean
+  const sat = satelite;
+  const borde = ` paint-order="stroke" stroke="${sat ? "#fff" : C("card")}" stroke-width="2.5"`;
+  const tinta = sat ? "#17212b" : C("text"), fondoUI = sat ? "#fff" : C("card");
+
+  let h = "";
+  // Cuadricula
+  const rej = sat ? `stroke="#fff" stroke-opacity=".25"` : `stroke="${C("grid")}"`;
+  const xMin = cx - 130 / s, xMax = cx + 130 / s, yMin = cy - 100 / s, yMax = cy + 100 / s;
+  for (let x = Math.ceil(xMin / p) * p; x <= xMax; x += p)
+    h += `<line x1="${X(x)}" y1="-100" x2="${X(x)}" y2="100" ${rej} stroke-width="0.6"/>`;
+  for (let y = Math.ceil(yMin / p) * p; y <= yMax; y += p)
+    h += `<line x1="-130" y1="${Y(y)}" x2="130" y2="${Y(y)}" ${rej} stroke-width="0.6"/>`;
+
+  // Zona segura y anillos de distancia alrededor del punto
+  if (st.origen) {
+    const fuera = st.fuera;
+    h += `<circle cx="${X(0)}" cy="${Y(0)}" r="${R * s}" fill="${fuera ? (sat ? "#e5393b" : C("red-soft")) : (sat ? "#1fa463" : C("green-soft"))}" fill-opacity="${sat ? ".22" : ".8"}"/>`;
+    for (let m = p; m <= visible * 2.2; m += p) {
+      if (Math.abs(m - R) < p * 0.2) continue;
+      h += `<circle cx="${X(0)}" cy="${Y(0)}" r="${m * s}" fill="none" stroke="${sat ? "#fff" : C("ring")}" stroke-opacity="${sat ? ".6" : "1"}" stroke-width="0.6" stroke-dasharray="2 2"/>`;
+      const a = -Math.PI / 4, lx = X(0) + m * s * Math.cos(a), ly = Y(0) + m * s * Math.sin(a);
+      if (Math.abs(lx) < 125 && Math.abs(ly) < 95)
+        h += `<text x="${lx + 2}" y="${ly - 2}" font-size="6.5" fill="${sat ? "#17212b" : C("faint")}"${borde}>${metros(m).replace(".0 m", " m")}</text>`;
+    }
+    h += `<circle cx="${X(0)}" cy="${Y(0)}" r="${R * s}" fill="none" stroke="${fuera ? "#e5393b" : sat ? "#3ddc84" : "#1fa463"}" stroke-width="${sat ? 2.2 : 1.6}" stroke-dasharray="5 3"/>`;
+    const ly = Y(0) - R * s - 4;
+    h += `<text x="${X(0)}" y="${Math.max(-92, ly)}" fill="${fuera ? "#e5393b" : "#1fa463"}" font-size="7.5" font-weight="700" text-anchor="middle"${borde}>límite ${R} m</text>`;
+  }
+
+  // Rastro: mas antiguo = mas claro
+  const N = rastro.length;
+  for (let i = 1; i < N; i++) {
+    const [x1, y1] = xy(rastro[i - 1]), [x2, y2] = xy(rastro[i]);
+    const f = i / N;
+    h += `<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="#2f7cf6" stroke-opacity="${0.12 + 0.68 * f}" stroke-width="${1 + 1.6 * f}" stroke-linecap="round"/>`;
+  }
+  if (N > 1) {
+    const [x0, y0] = xy(rastro[0]);
+    h += `<circle cx="${X(x0)}" cy="${Y(y0)}" r="2.2" fill="${fondoUI}" stroke="#2f7cf6" stroke-opacity=".5" stroke-width="1"/>`;
+  }
+
+  // Punto guardado
+  if (st.origen) {
+    h += `<circle cx="${X(0)}" cy="${Y(0)}" r="4" fill="${tinta}" stroke="${fondoUI}" stroke-width="1.5"/>`;
+    h += `<text x="${X(0)}" y="${Y(0) + 13}" fill="${tinta}" font-size="7" text-anchor="middle" font-weight="600"${borde}>punto guardado</text>`;
+  }
+
+  // Yo
+  if (hayPos) {
+    const col = !st.gps ? "#9aa8b8" : st.fuera ? "#e5393b" : "#2f7cf6";
+    const px = X(yo[0]), py = Y(yo[1]);
+    if (st.origen && st.gps && st.d > 0.5)
+      h += `<line x1="${X(0)}" y1="${Y(0)}" x2="${px}" y2="${py}" stroke="${col}" stroke-width="1" stroke-dasharray="2.5 2"/>`;
+    if (st.gps) h += `<circle class="pulso" cx="${px}" cy="${py}" r="6" fill="${col}"/>`;
+    h += `<circle cx="${px}" cy="${py}" r="5" fill="${col}" stroke="${fondoUI}" stroke-width="2"/>`;
+    const txt = st.gps ? (st.origen ? `TÚ · ${st.d.toFixed(1)} m` : "TÚ") : "última posición";
+    const ty = py - 10 < -92 ? py + 17 : py - 10;
+    h += `<text x="${px}" y="${ty}" fill="${col}" font-size="8" text-anchor="middle" font-weight="700" paint-order="stroke" stroke="${fondoUI}" stroke-width="3">${txt}</text>`;
+  }
+
+  // Brujula
+  h += `<g transform="translate(112,-82)"><circle r="11" fill="${fondoUI}" stroke="${C("line")}"/>
+        <path d="M0,-8 L3.5,2 L0,0 L-3.5,2 Z" fill="#e5393b"/><path d="M0,8 L3.5,-2 L0,0 L-3.5,-2 Z" fill="#9aa8b8"/>
+        <text y="-13.5" font-size="6.5" font-weight="700" fill="${C("muted")}" text-anchor="middle">N</text></g>`;
+  // Barra de escala
+  const lb = p * s;
+  h += `<g transform="translate(-122,90)"><rect x="-3" y="-11" width="${lb + 30}" height="15" rx="4" fill="${fondoUI}" fill-opacity=".85"/>
+        <path d="M0,-4 V0 H${lb} V-4" fill="none" stroke="${tinta}" stroke-width="1.2"/>
+        <text x="${lb + 4}" y="0" font-size="7" fill="${tinta}">${metros(p).replace(".0 m", " m")}</text></g>`;
+  // Atribucion obligatoria de las imagenes
+  if (sat) h += `<text x="127" y="97" font-size="5.5" fill="#fff" text-anchor="end" paint-order="stroke" stroke="#000" stroke-opacity=".5" stroke-width="1.5">Imágenes © Esri, Maxar, Earthstar Geographics</text>`;
+
+  svg.innerHTML = h;
+  $("zAuto").classList.toggle("on", !zoom);
+}
+
+/* Controles del mapa */
+let ultimoVisible = 40;
+function radioActual() { return zoom || ultimoVisible; }
+$("zMas").onclick = () => { const r = radioActual(); zoom = [...ZOOMS].reverse().find(z => z < r * 0.95) || ZOOMS[0]; st && pintarMapa(); };
+$("zMenos").onclick = () => { const r = radioActual(); zoom = ZOOMS.find(z => z > r * 1.05) || ZOOMS[ZOOMS.length - 1]; st && pintarMapa(); };
+$("zAuto").onclick = () => { zoom = null; st && pintarMapa(); };
+$("cPunto").onclick = () => { centro = "punto"; $("cPunto").classList.add("on"); $("cYo").classList.remove("on"); st && pintarMapa(); };
+$("cYo").onclick = () => { centro = "yo"; $("cYo").classList.add("on"); $("cPunto").classList.remove("on"); st && pintarMapa(); };
+$("bSat").onclick = () => {
+  satelite = !satelite;
+  try { localStorage.setItem("geocerca.satelite", satelite ? "1" : "0"); } catch (e) {}
+  $("bSat").classList.toggle("on", satelite);
+  st && pintarMapa();
+};
+$("bSat").classList.toggle("on", satelite);
+$("mapa").addEventListener("wheel", e => { e.preventDefault(); (e.deltaY < 0 ? $("zMas") : $("zMenos")).onclick(); }, { passive: false });
+
+/* ============================ Grafica ============================ */
+function pintarGrafica() {
+  const c = $("grafica");
+  if (!c.offsetParent) return;
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const R = st.r; let maxD = R * 1.3;
+  for (const p of historial) if (p.d != null) maxD = Math.max(maxD, p.d * 1.1);
+  const ahora = Date.now(), X = t => w - (ahora - t) / 120000 * w, Y = d => h - 18 - d / maxD * (h - 26);
+  g.fillStyle = "rgba(229,57,59,.07)"; g.fillRect(0, 0, w, Y(R));
+  g.strokeStyle = "#e5393b"; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(0, Y(R)); g.lineTo(w, Y(R)); g.stroke(); g.setLineDash([]);
+  g.font = "12px Segoe UI, system-ui"; g.fillStyle = "#e5393b"; g.fillText(`límite ${R} m`, 6, Y(R) - 5);
+  g.strokeStyle = "#f4b400"; g.lineWidth = 2.5; g.beginPath(); let on = false;
+  for (const p of historial) { if (p.d == null) { on = false; continue; } on ? g.lineTo(X(p.t), Y(p.d)) : g.moveTo(X(p.t), Y(p.d)); on = true; }
+  g.stroke(); g.fillStyle = C("muted"); g.fillText("hace 2 min", 6, h - 3); g.fillText("ahora", w - 38, h - 3);
+}
+window.addEventListener("resize", () => st && pintar());
+document.querySelector("details").addEventListener("toggle", () => st && pintarGrafica());
+
+/* ============================ Modo prueba ============================ */
+$("simOn").onchange = () => {
+  $("prueba-cuerpo").setAttribute("aria-disabled", $("simOn").checked ? "false" : "true");
+  $("mapa").style.cursor = $("simOn").checked ? "crosshair" : "";
+  if (st) pintar();
+};
+function irA(n, e) { simN = n; simE = e; simDist = null; paseo = false; sinSenal = false; marcar(); }
+function marcar() {
+  document.querySelectorAll("#presets button").forEach(b => b.classList.toggle("sel", !paseo && !sinSenal && +b.dataset.d === simDist));
+  $("btnPaseo").classList.toggle("sel", paseo);
+  $("btnPaseo").textContent = paseo ? "⏸️ Parar paseo" : "▶️ Paseo automático";
+  $("btnSinSenal").classList.toggle("sel", sinSenal);
+  $("btnSinSenal").textContent = sinSenal ? "📡 Devolver la señal" : "📡 Quitar la señal";
+}
+// Botones de distancia: medida desde el punto guardado (o desde Deusto si aun no hay punto)
+function origenSimM() {
+  return st && st.origen ? [(st.lat0 - SIM_LAT0) * M_POR_GRADO, (st.lon0 - SIM_LON0) * M_POR_GRADO * SIM_K] : [0, 0];
+}
+document.querySelectorAll("#presets button").forEach(b => b.onclick = () => {
+  const d = +b.dataset.d, a = Math.random() * 2 * Math.PI, [n0, e0] = origenSimM();
+  irA(n0 + d * Math.cos(a), e0 + d * Math.sin(a));
+  simDist = d; marcar();
+});
+$("btnVolver").onclick = () => { const [n0, e0] = origenSimM(); irA(n0, e0); simDist = 0; marcar(); };
+$("btnPaseo").onclick = () => { paseo = !paseo; sinSenal = false; paseoInicio = performance.now(); simDist = null; marcar(); };
+$("btnSinSenal").onclick = () => { sinSenal = !sinSenal; marcar(); };
+marcar();
+
+// Clic en el mapa: ir a ese sitio
+$("mapa").addEventListener("click", ev => {
+  if (!$("simOn").checked || !vista) return;
+  const svg = $("mapa"), pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const xm = q.x / vista.s + vista.cx, ym = q.y / vista.s + vista.cy;          // metros en el mapa
+  const lat = vista.ref.lat - ym / M_POR_GRADO, lon = vista.ref.lon + xm / (vista.k * M_POR_GRADO);
+  irA((lat - SIM_LAT0) * M_POR_GRADO, (lon - SIM_LON0) * M_POR_GRADO * SIM_K);
+});
+
+// Flechas del teclado: caminar 2 m
+document.addEventListener("keydown", ev => {
+  if (!$("simOn").checked || ev.target.closest("input, textarea, select")) return;
+  const pasos = { ArrowUp: [2, 0], ArrowDown: [-2, 0], ArrowRight: [0, 2], ArrowLeft: [0, -2] }[ev.key];
+  if (!pasos) return;
+  ev.preventDefault();
+  irA(simN + pasos[0], simE + pasos[1]);
+});
+
+function nmeaCoord(v, esLat) {
+  const a = Math.abs(v), gr = Math.floor(a), mi = (a - gr) * 60;
+  return [String(gr).padStart(esLat ? 2 : 3, "0") + mi.toFixed(5).padStart(8, "0"),
+          esLat ? (v >= 0 ? "N" : "S") : (v >= 0 ? "E" : "W")];
+}
+function trama(cuerpo) {
+  let s = 0; for (const ch of cuerpo) s ^= ch.charCodeAt(0);
+  return "$" + cuerpo + "*" + s.toString(16).toUpperCase().padStart(2, "0") + "\r\n";
+}
+function horaUTC() {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + ".00";
+}
+/* Satelites simulados: [prn, elevacion, azimut, snr base] */
+const CIELO_SIM = [[2, 62, 40, 42], [5, 35, 110, 38], [7, 18, 200, 29], [12, 74, 260, 44],
+                   [15, 22, 320, 31], [19, 48, 170, 40], [24, 9, 75, 20], [29, 40, 290, 35],
+                   [123, 34, 152, 36], [136, 33, 172, 33]];     // EGNOS, vistos desde Bilbao: al sur y fijos
+const SIM_T0 = performance.now();
+function tramasGSV(debil) {
+  // Los GPS giran en el cielo (acelerado x60 para ver las estelas en pocos minutos);
+  // los EGNOS (geoestacionarios) se quedan quietos.
+  const seg = (performance.now() - SIM_T0) / 1000;   // 0,5°/s (un GPS real se mueve ~0,5°/min)
+  const lista = CIELO_SIM.map(([prn, el, az, snr], i) => {
+    let v = Math.round(snr + (Math.random() * 4 - 2));
+    if (debil) v = i < 3 ? Math.round(12 + Math.random() * 6) : 0;
+    if (prn < 100) {
+      az = Math.round(az + seg * 0.5) % 360;
+      el = Math.max(5, Math.min(88, Math.round(el + 10 * Math.sin(seg / 60 + i))));
+    }
+    return [prn, el, az, v];
+  });
+  const total = Math.ceil(lista.length / 4), out = [];
+  for (let m = 0; m < total; m++) {
+    const bloque = lista.slice(m * 4, m * 4 + 4).map(([p, e, a, s]) =>
+      `${String(p).padStart(2, "0")},${String(e).padStart(2, "0")},${String(a).padStart(3, "0")},${s > 0 ? String(s).padStart(2, "0") : ""}`).join(",");
+    out.push(trama(`GPGSV,${total},${m + 1},${String(lista.length).padStart(2, "0")},${bloque}`));
+  }
+  return out.join("");
+}
+setInterval(async () => {
+  if (!$("simOn").checked || !writer) return;
+  let gga;
+  if (sinSenal) {
+    gga = trama(`GPGGA,${horaUTC()},,,,,0,00,99.9,,M,,M,,`);
+  } else {
+    if (paseo) {                                      // Ida y vuelta de 45 m en 1 minuto, camino curvo
+      const t = (performance.now() - paseoInicio) / 60000, f = t % 1;
+      const d = 45 * (f < 0.5 ? f * 2 : 2 - f * 2), r = (30 + 70 * Math.sin(t * Math.PI * 2)) * Math.PI / 180;
+      const [n0, e0] = origenSimM();
+      simN = n0 + d * Math.cos(r); simE = e0 + d * Math.sin(r);
+    }
+    let n = simN, e = simE;
+    if ($("simRuido").checked) {                      // Error tipico de un GPS: unos 2 m
+      const a = Math.random() * 2 * Math.PI, m = Math.random() * 2;
+      n += m * Math.cos(a); e += m * Math.sin(a);
+    }
+    const lat = SIM_LAT0 + n / M_POR_GRADO;
+    const lon = SIM_LON0 + e / (M_POR_GRADO * SIM_K);
+    const [la, ns] = nmeaCoord(lat, true), [lo, ew] = nmeaCoord(lon, false);
+    gga = trama(`GPGGA,${horaUTC()},${la},${ns},${lo},${ew},1,08,0.9,10.0,M,50.0,M,,`);
+  }
+  try { await writer.write(new TextEncoder().encode(gga + tramasGSV(sinSenal))); } catch (e) {}
+}, 1000);
+</script>
+</body>
+</html>

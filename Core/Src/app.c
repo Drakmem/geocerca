@@ -75,6 +75,8 @@ static Boton boton[] = {
 #define NUM_BOTONES (sizeof(boton) / sizeof(boton[0]))
 
 static uint8_t  fuente_fix = FUENTE_NINGUNA;      /* Canal del ultimo fix     */
+static uint8_t  fuente_origen = FUENTE_NINGUNA;   /* Canal del fix del origen */
+static uint8_t  pc_vivo_antes = 0;                /* Simulador activo antes   */
 static CieloGPS cielo;                            /* Ultima lista de satelites*/
 static uint32_t cielo_ms;
 static uint8_t  cielo_fuente = FUENTE_NINGUNA;
@@ -128,6 +130,12 @@ static void Canal_Linea(CanalNMEA *c, uint8_t indice, uint32_t ahora)
       cielo_ms = ahora;
       cielo_fuente = indice;
     }
+    return;
+  }
+
+  /* Mientras el simulador (PC) este activo, el GPS real no mezcla posiciones con el */
+  if (indice == CANAL_GPS && Canal_Vivo(&canal[CANAL_PC], ahora))
+  {
     return;
   }
 
@@ -213,9 +221,9 @@ static void ProcesarBotones(void)
     }
     __set_PRIMASK(primask);
 
-    if (pulsacion)
+    if (pulsacion && Geocerca_GuardarOrigen(&zona, ahora))
     {
-      (void)Geocerca_GuardarOrigen(&zona, ahora);
+      fuente_origen = fuente_fix;
     }
   }
 }
@@ -334,6 +342,34 @@ static void EnviarTelemetria(uint32_t ahora)
   }
 }
 
+/* Al terminar la simulacion se borra todo lo que vino de ella, para que no se
+ * muestren como reales una posicion, un origen o una alarma inventados. */
+static void OlvidarSimulacion(uint32_t ahora)
+{
+  uint8_t pc_vivo = Canal_Vivo(&canal[CANAL_PC], ahora);
+
+  if (pc_vivo_antes && !pc_vivo)
+  {
+    if (fuente_fix == CANAL_PC)
+    {
+      Geocerca_PerderFix(&zona);
+      memset(&zona.actual, 0, sizeof(zona.actual));
+      zona.distancia_m = 0.0;
+      zona.fuera = 0;
+      fuente_fix = FUENTE_NINGUNA;
+    }
+    if (fuente_origen == CANAL_PC)
+    {
+      zona.origen_guardado = 0;
+      zona.latitud_origen = zona.longitud_origen = 0.0;
+      zona.distancia_m = 0.0;
+      zona.fuera = 0;
+      fuente_origen = FUENTE_NINGUNA;
+    }
+  }
+  pc_vivo_antes = pc_vivo;
+}
+
 /* ========================================================================= */
 /* API                                                                       */
 /* ========================================================================= */
@@ -366,6 +402,7 @@ void App_Ejecutar(void)
   }
 
   uint32_t ahora = HAL_GetTick();
+  OlvidarSimulacion(ahora);
   Geocerca_ComprobarTiempo(&zona, ahora);
   ProcesarBotones();
   ActualizarLEDs(ahora);

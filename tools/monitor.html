@@ -21,14 +21,14 @@
   }
   /* Modo oscuro (por defecto; el boton del sol/luna lo cambia) */
   html[data-tema="oscuro"] {
-    --bg: #0e1319; --card: #161d26; --line: #27313d; --text: #e6edf3; --muted: #8b9bad;
+    --bg: #0e1319; --card: #161d26; --line: #27313d; --text: #f1f5f9; --muted: #bac7d5;
     --blue: #4c8dff; --blue-soft: #18284a;
     --green: #2bbd74; --green-soft: #13302a;
     --yellow: #f4b400; --yellow-soft: #2d2711;
     --orange: #f59e2b;
     --red: #ff5a5c; --red-soft: #3a1b1f;
     --grey-soft: #202934;
-    --surface: #111820; --raised: #2a3542; --off: #2a333e; --off-border: #3a4552; --faint: #6b7b8d;
+    --surface: #111820; --raised: #2a3542; --off: #2a333e; --off-border: #3a4552; --faint: #9aabbd;
     --grid: #1c252f; --ring: #34404d; --red-pulse: #52242a; --green-text: #4cd893;
     --violet-soft: #261d45; --violet-text: #b39dff;
     color-scheme: dark;
@@ -103,6 +103,9 @@
   .mapa-vacio { position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
                 color: var(--muted); padding: 20px; pointer-events: none; }
   .mapa-vacio div { font-size: 40px; }
+  #btnCentrar { position: absolute; top: 10px; left: 10px; padding: 7px 12px; font-size: 13.5px;
+                background: var(--raised); color: var(--text); border: 1px solid var(--line);
+                box-shadow: 0 2px 6px rgba(0,0,0,.18); }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
   @media (max-width: 600px) { .stats { grid-template-columns: repeat(2, 1fr); } }
   .stat { background: var(--grey-soft); border-radius: 10px; padding: 8px 12px; }
@@ -129,7 +132,7 @@
   .num small { font-size: 18px; color: var(--muted); }
   .pista { position: relative; height: 70px; margin: 18px 6px 4px; }
   html[data-tema="oscuro"] .pista .fondo { opacity: .75; }
-  html[data-tema="oscuro"] pre#log { background: #0a0e13; border: 1px solid var(--line); }
+  html[data-tema="oscuro"] pre#log { background: #0a0e13; border: 1px solid var(--line); color: #d3dee9; }
   .pista .fondo { position: absolute; left: 0; right: 0; top: 34px; height: 14px; border-radius: 99px;
                   background: linear-gradient(90deg, #d7f1e2 0%, #fff0b8 60%, #ffd98a 83.3%, #fbc9c9 83.3%, #f6a7a8 100%); }
   .pista .limite { position: absolute; top: 24px; height: 34px; width: 3px; background: var(--red); border-radius: 2px; left: 83.3%; }
@@ -157,19 +160,36 @@
   .pips { display: flex; gap: 6px; margin-top: 6px; }
   .pips i { width: 26px; height: 10px; border-radius: 99px; background: var(--off); transition: background .3s; }
   .pips i.on { background: var(--green); }
-  .cielo-fila { display: grid; grid-template-columns: 230px 1fr; gap: 16px; align-items: center; }
-  @media (max-width: 560px) { .cielo-fila { grid-template-columns: 1fr; } }
-  #cielo { width: 100%; max-width: 260px; aspect-ratio: 1; display: block; margin: 0 auto; overflow: visible; }
+  .cielo-fila { display: grid; grid-template-columns: minmax(0, 320px) 1fr; gap: 18px; align-items: center; }
+  @media (max-width: 640px) { .cielo-fila { grid-template-columns: 1fr; } }
+  #cielo { width: 100%; max-width: 320px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+  #cielo g.sat { cursor: pointer; }
   .titila { animation: titilar 3.5s ease-in-out infinite; }
   @keyframes titilar { 50% { opacity: .15; } }
-  @media (prefers-reduced-motion: reduce) { .titila { animation: none; } }
-  #barras { width: 100%; height: 150px; display: block; }
+  .pulso { animation: pulso 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulso { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+  @media (prefers-reduced-motion: reduce) { .titila, .pulso { animation: none; } }
+  #barras { width: 100%; height: 150px; display: block; cursor: pointer; }
+  .sat-det { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line);
+             font-size: 13.5px; line-height: 1.55; }
+  .sat-det:empty { display: none; }
+  .sat-det small { color: var(--muted); }
+  .sat-det-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .sat-det-cab .pill { margin-left: 2px; }
+  .sat-det .cerrar { margin-left: auto; padding: 3px 9px; font-size: 13px; border-radius: 8px; }
+  i.num { font-style: normal; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px;
+          display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 11.5px; }
   .ley-sat { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
   .sat-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .sat-lista span { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--grey-soft); color: var(--muted); }
   .sat-lista span.on { background: var(--green-soft); color: var(--green-text); }
   .sat-lista span.sbas { background: var(--violet-soft); color: var(--violet-text); }
   .sat-lista span.sbas.off { background: var(--grey-soft); color: var(--muted); }
+  .sat-lista span { cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 3px;
+                    border: 1.5px solid transparent; font-variant-numeric: tabular-nums; }
+  .sat-lista span:hover { filter: brightness(1.08); }
+  .sat-lista span.sel { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+  .sat-lista span:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   .ley-sat i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
   .consejo { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--yellow-soft); font-size: 13.5px; }
   .consejo.rojo { background: var(--red-soft); }
@@ -282,6 +302,7 @@
           </div>
           <div class="mapa-caja">
             <svg id="mapa" viewBox="-130 -100 260 200"><g id="capaSat"></g><g id="capaDatos"></g></svg>
+            <button id="btnCentrar" title="Centrar el mapa en tu posición (o en el punto guardado) y ajustar el zoom" hidden>🎯 Centrar</button>
             <div class="mapa-vacio" id="mapaVacio"><span><div>🛰️</div>El mapa aparecerá cuando el GPS encuentre tu posición.</span></div>
           </div>
           <div class="leyenda">
@@ -363,6 +384,7 @@
               </div>
             </div>
           </div>
+          <div class="sat-det" id="satDetalle" aria-live="polite"></div>
           <div class="sat-lista" id="satLista"></div>
           <p class="consejo" id="consejo">–</p>
         </section>
@@ -700,7 +722,7 @@ function pintar() {
   const R = st.r;
 
   // Fuente de datos
-  const usandoSim = $("simOn").checked || st.src === 1;
+  const usandoSim = $("simOn").checked || st.sim;      // Simulador enviando ahora mismo
   $("fuente").hidden = false;
   $("fuente").textContent = usandoSim ? "Simulador" : "GPS real";
   $("fuente").className = "pill " + (usandoSim ? "sim" : st.rx ? "ok" : "bad");
@@ -761,7 +783,8 @@ function pintar() {
   $("sPts").textContent = rastro.length;
 
   // Tecnico
-  $("sat").textContent = st.sat; $("hdop").textContent = st.hdop.toFixed(1);
+  // Sin posicion valida no se muestran datos de un fix antiguo como si fueran actuales
+  $("sat").textContent = st.gps ? st.sat : "–"; $("hdop").textContent = st.gps ? st.hdop.toFixed(1) : "–";
   $("lat").textContent = st.gps ? st.lat.toFixed(6) + "°" : "–";
   $("lon").textContent = st.gps ? st.lon.toFixed(6) + "°" : "–";
   $("pwm").textContent = `${st.pwm} / 1000`; $("tick").textContent = (st.t / 1000).toFixed(0) + " s";
@@ -901,16 +924,7 @@ function pintarFondoCielo() {
     <clipPath id="disco"><circle r="100"/></clipPath>
   </defs>
   <circle r="104" fill="none" stroke="#3b63b5" stroke-opacity=".35" stroke-width="5"/>
-  <circle r="100" fill="url(#noche)"/>
-  <g clip-path="url(#disco)">
-    <ellipse rx="120" ry="24" transform="rotate(-35)" fill="url(#via)"/>`;   // Via lactea
-  for (let i = 0; i < 110; i++) {
-    const r = 100 * Math.sqrt(azar()), a = azar() * 2 * Math.PI;
-    const tam = azar() < 0.9 ? 0.25 + azar() * 0.55 : 0.9 + azar() * 0.6;
-    const titila = azar() < 0.35 ? ` class="titila" style="animation-delay:-${(azar() * 3.5).toFixed(2)}s"` : "";
-    h += `<circle cx="${(r * Math.cos(a)).toFixed(1)}" cy="${(r * Math.sin(a)).toFixed(1)}" r="${tam.toFixed(2)}" fill="#fff" opacity="${(0.35 + azar() * 0.6).toFixed(2)}"${titila}/>`;
-  }
-  h += `</g>`;
+  <circle r="100" fill="url(#noche)"/>`;   // Fondo liso: solo se dibuja lo que envia el GPS (sin estrellas inventadas)
   // Alturas sobre el horizonte y ejes
   for (const r of [66.7, 33.3]) h += `<circle r="${r}" fill="none" stroke="#fff" stroke-opacity=".12" stroke-dasharray="2 3"/>`;
   h += `<line x1="-100" y1="0" x2="100" y2="0" stroke="#fff" stroke-opacity=".07"/><line x1="0" y1="-100" x2="0" y2="100" stroke="#fff" stroke-opacity=".07"/>`;
@@ -919,47 +933,143 @@ function pintarFondoCielo() {
   h += `<text x="0" y="3" font-size="9" fill="#fff" fill-opacity=".3" text-anchor="middle">+</text>`;
   for (const [t, x, y] of [["N", 0, -90], ["S", 0, 97], ["E", 94, 3.5], ["O", -94, 3.5]])
     h += `<text x="${x}" y="${y}" font-size="10" font-weight="700" fill="#cfe0ff" fill-opacity=".85" text-anchor="middle">${t}</text>`;
+  // Rumbos intermedios (NE, SE, SO, NO) y marcas cada 30 grados en el horizonte
+  for (const [t, az] of [["NE", 45], ["SE", 135], ["SO", 225], ["NO", 315]]) {
+    const a = az * Math.PI / 180;
+    h += `<text x="${(90 * Math.sin(a)).toFixed(1)}" y="${(-90 * Math.cos(a) + 2.5).toFixed(1)}" font-size="6.5" font-weight="600" fill="#cfe0ff" fill-opacity=".55" text-anchor="middle">${t}</text>`;
+  }
+  for (let az = 0; az < 360; az += 30) {
+    const a = az * Math.PI / 180, s = Math.sin(a), c = -Math.cos(a);
+    h += `<line x1="${(100 * s).toFixed(1)}" y1="${(100 * c).toFixed(1)}" x2="${(96 * s).toFixed(1)}" y2="${(96 * c).toFixed(1)}" stroke="#cfe0ff" stroke-opacity=".5"/>`;
+  }
   $("cieloFondo").innerHTML = h;
 }
 pintarFondoCielo();
 
+/* ---- Satelite seleccionado: se elige en el cielo, en las barras o en la lista ---- */
+let satSel = null, ultimaLista = [], barrasPos = [];
+const RUMBOS = ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"];
+const RUMBOS_C = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+function rumbo(az, corto) { const i = Math.round((((az % 360) + 360) % 360) / 45) % 8; return (corto ? RUMBOS_C : RUMBOS)[i]; }
+function etiquetaSat(prn) { return tipoSat(prn).sbas && prn < 100 ? prn + 87 : prn; }
+function conPosicion(s) { return !(s.el === 0 && s.az === 0); }
+function colorSat(s) { return s.snr > 0 ? (tipoSat(s.prn).sbas ? "#8b5cff" : colorSnr(s.snr)) : C("off-border"); }
+function calidad(snr) { return snr <= 0 ? "sin señal" : snr < SNR_FUERTE ? "señal débil" : snr < 40 ? "señal fuerte" : "señal excelente"; }
+function altura(el) { return el < 15 ? "muy bajo, cerca del horizonte" : el < 45 ? "a media altura" : el < 75 ? "alto en el cielo" : "casi encima de ti"; }
+function tendencia(prn) {
+  const e = estelas.get(prn);
+  if (!e || e.length < 2) return "";
+  const d = e[e.length - 1].el - e[0].el;
+  return d > 1 ? "↗ subiendo" : d < -1 ? "↘ bajando" : "→ a la misma altura";
+}
+function seleccionarSat(prn) {
+  satSel = prn === null || satSel === prn ? null : prn;
+  pintarCielo(ultimaLista); pintarBarras(ultimaLista);
+}
+$("cielo").addEventListener("click", e => { const g = e.target.closest("[data-prn]"); seleccionarSat(g ? +g.dataset.prn : null); });
+$("satLista").addEventListener("click", e => { const g = e.target.closest("[data-prn]"); if (g) seleccionarSat(+g.dataset.prn); });
+$("satLista").addEventListener("keydown", e => {
+  const g = e.target.closest("[data-prn]");
+  if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); seleccionarSat(+g.dataset.prn); }
+});
+$("barras").addEventListener("click", e => {
+  const b = barrasPos.find(b => e.offsetX >= b.x0 - 2 && e.offsetX <= b.x1 + 2);
+  seleccionarSat(b ? b.prn : null);
+});
+
 function pintarCielo(lista) {
+  ultimaLista = lista;
+  if (satSel !== null && !lista.some(s => s.prn === satSel)) satSel = null;   // Se fue del cielo
+  const sel = lista.find(s => s.prn === satSel);
+  const enMapa = lista.filter(conPosicion);
+  // Satelites que el GPS recibe pero cuya posicion aun no conoce (llegan como 0° / 0°,
+  // tipico en el arranque en frio): se dibujan en una fila debajo del cielo
+  const sinPos = [...lista.filter(s => !conPosicion(s))].sort((a, b) => b.snr - a.snr || a.prn - b.prn);
+  const POR_FILA = 10, filas = Math.ceil(sinPos.length / POR_FILA);
+  const xy = new Map();
+  for (const s of enMapa) xy.set(s, cieloXY(s.el, s.az));
+  sinPos.forEach((s, i) => {
+    const fila = Math.floor(i / POR_FILA), cnt = Math.min(POR_FILA, sinPos.length - fila * POR_FILA);
+    xy.set(s, [(i % POR_FILA - (cnt - 1) / 2) * 20, 134 + fila * 22]);
+  });
+  $("cielo").setAttribute("viewBox", `-110 -110 220 ${220 + (filas ? 8 + filas * 22 : 0)}`);
   let h = "";
-  if (!lista.length) {
-    h += `<text x="0" y="-4" font-size="10" fill="#fff" fill-opacity=".6" text-anchor="middle">ningún satélite</text>`;
-    h += `<text x="0" y="10" font-size="10" fill="#fff" fill-opacity=".6" text-anchor="middle">a la vista</text>`;
+  if (!enMapa.length) {
+    h += `<text x="0" y="-4" font-size="10" fill="#fff" fill-opacity=".7" text-anchor="middle">${lista.length ? "posición en el cielo" : "ningún satélite"}</text>`;
+    h += `<text x="0" y="10" font-size="10" fill="#fff" fill-opacity=".7" text-anchor="middle">${lista.length ? "aún desconocida" : "a la vista"}</text>`;
   }
+  if (sinPos.length)
+    h += `<text x="0" y="119" font-size="7.5" fill="${C("muted")}" text-anchor="middle">Recibidos, posición en el cielo aún desconocida</text>`;
   // Estelas (debajo de los satelites): segmentos cada vez mas opacos hacia el presente
-  for (const s of lista) {
+  for (const s of enMapa) {
     const e = estelas.get(s.prn);
     if (!e || e.length < 2) continue;
     const col = tipoSat(s.prn).sbas ? "#b39dff" : "#bcd0ff";
+    const k = !sel ? 1 : s === sel ? 1.6 : 0.35;
     for (let i = 1; i < e.length; i++) {
       const [x1, y1] = cieloXY(e[i - 1].el, e[i - 1].az), [x2, y2] = cieloXY(e[i].el, e[i].az);
-      h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-opacity="${(0.06 + 0.5 * i / e.length).toFixed(2)}"/>`;
+      h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${s === sel ? 2.4 : 1.8}" stroke-linecap="round" stroke-opacity="${Math.min(1, k * (0.06 + 0.5 * i / e.length)).toFixed(2)}"/>`;
     }
   }
-  // Satelites: con señal brillan; sin señal son un contorno discontinuo
-  for (const s of lista) {
-    const [x, y] = cieloXY(s.el, s.az), t = tipoSat(s.prn), on = s.snr > 0;
-    const col = on ? (t.sbas ? "#8b5cff" : colorSnr(s.snr)) : "rgba(255,255,255,.06)";
-    const r = on ? 6.5 + Math.min(s.snr, 50) / 10 : 6.5;
-    const borde = on ? `stroke="#fff" stroke-opacity=".85" stroke-width="1"`
-                     : `stroke="#fff" stroke-opacity=".45" stroke-width="1" stroke-dasharray="2 1.5"`;
-    const info = `${t.nombre} · ${s.el}° de altura · rumbo ${s.az}° · señal ${on ? s.snr + " dB" : "ninguna"}\n${t.desc}`;
-    h += `<g${on ? ' filter="url(#brillo)"' : ""}><title>${info}</title>`;
+  // Linea desde el centro (tu posicion) hacia el satelite elegido: hacia donde mirar
+  if (sel && conPosicion(sel)) {
+    const [x, y] = cieloXY(sel.el, sel.az);
+    h += `<line x1="0" y1="0" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-dasharray="3 2.5"/>`;
+    h += `<circle r="2.2" fill="#fff" fill-opacity=".8"/>`;
+  }
+  // Satelites: con señal brillan; sin señal son un contorno discontinuo. El elegido se dibuja el ultimo (encima)
+  const orden = [...lista].sort((a, b) => (a === sel) - (b === sel) || a.snr - b.snr);
+  for (const s of orden) {
+    const [x, y] = xy.get(s), t = tipoSat(s.prn), on = s.snr > 0, elegido = s === sel, fuera = !conPosicion(s);
+    const col = on ? colorSat(s) : fuera ? C("off-border") : "rgba(207,224,255,.2)";
+    const r = fuera ? (on ? 8 : 7) : on ? 6.5 + Math.min(s.snr, 50) / 10 : 6.5;
+    const borde = on ? `stroke="#fff" stroke-opacity=".9" stroke-width="${elegido ? 1.8 : 1}"`
+                     : `stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-dasharray="2 1.5"`;
+    const donde = fuera ? "Posición en el cielo aún desconocida" : `Hacia el ${rumbo(s.az)} (${s.az}°), ${s.el}° sobre el horizonte`;
+    const info = `${t.nombre} · ${calidad(s.snr)}${on ? " (" + s.snr + " dB)" : ""}\n${donde}\n${t.desc}`;
+    const atenuar = sel && !elegido ? ' opacity=".45"' : "";
+    h += `<g class="sat" data-prn="${s.prn}"${atenuar}><title>${info}</title>`;
+    h += `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="transparent"/>`;              // Zona de clic mas grande
+    if (elegido) h += `<circle class="pulso" cx="${x}" cy="${y}" r="${r + 3}" fill="none" stroke="#fff" stroke-width="1.4"/>`;
+    h += `<g${on ? ' filter="url(#brillo)"' : ""}>`;
     h += t.sbas ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="2.5" fill="${col}" ${borde}/>`
                 : `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" ${borde}/>`;
-    const etiqueta = t.sbas && s.prn < 100 ? s.prn + 87 : s.prn;
-    h += `<text x="${x}" y="${y + 3.2}" font-size="${etiqueta > 99 ? 7 : 8.5}" font-weight="700" fill="#fff" fill-opacity="${on ? 1 : 0.6}" text-anchor="middle">${etiqueta}</text></g>`;
+    h += `</g>`;
+    const et = etiquetaSat(s.prn);
+    h += `<text x="${x}" y="${y + 3.2}" font-size="${et > 99 ? 7 : 8.5}" font-weight="700" fill="#fff" fill-opacity="${on ? 1 : 0.75}" text-anchor="middle" paint-order="stroke" stroke="#000" stroke-opacity=".35" stroke-width="1.6">${et}</text>`;
+    if (elegido) {                                                                     // Nombre junto al satelite
+      const ny = fuera ? y + r + 10 : y > 60 ? y - r - 7 : y + r + 12;
+      const nx = Math.max(-80, Math.min(80, x));
+      h += `<text x="${nx}" y="${ny}" font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle" paint-order="stroke" stroke="#060b1a" stroke-width="3" stroke-linejoin="round">${t.nombre}</text>`;
+    }
+    h += `</g>`;
   }
   $("cieloSats").innerHTML = h;
 
-  // Lista con el nombre de cada satelite (los que tienen señal primero)
-  $("satLista").innerHTML = [...lista].sort((a, b) => b.snr - a.snr).map(s => {
-    const t = tipoSat(s.prn);
-    const cls = t.sbas ? "sbas" + (s.snr > 0 ? "" : " off") : s.snr > 0 ? "on" : "";
-    return `<span class="${cls}" title="${t.desc}">${t.sbas ? "📡 " : "🛰️ "}${t.nombre} · ${s.snr > 0 ? s.snr + " dB" : "sin señal"}</span>`;
+  // Ficha del satelite elegido
+  const d = $("satDetalle");
+  if (!lista.length) d.innerHTML = "";
+  else if (!sel) d.innerHTML = `<small>👆 Toca un satélite en el cielo, en las barras o en la lista para ver cuál es y hacia dónde mirar.</small>`;
+  else {
+    const t = tipoSat(sel.prn), tend = tendencia(sel.prn);
+    const donde = conPosicion(sel)
+      ? `Está hacia el <b>${rumbo(sel.az)}</b> (${sel.az}°), <b>${altura(sel.el)}</b> (${sel.el}° sobre el horizonte)${tend ? " · " + tend : ""}.`
+      : `El GPS lo recibe, pero aún no sabe en qué parte del cielo está (llega como 0° / 0°). Aparecerá en el mapa cuando el módulo descargue el almanaque; al encenderlo en frío puede tardar 10–15 minutos.`;
+    d.innerHTML = `<div class="sat-det-cab"><i class="num" style="background:${colorSat(sel)}">${etiquetaSat(sel.prn)}</i>
+      <b>${t.sbas ? "📡" : "🛰️"} ${t.nombre}</b><span class="pill ${sel.snr >= SNR_FUERTE ? "ok" : ""}">${calidad(sel.snr)}${sel.snr > 0 ? " · " + sel.snr + " dB" : ""}</span>
+      <button class="sec cerrar" type="button" aria-label="Quitar selección">✕</button></div>
+      <div>${donde}</div><small>${t.desc}</small>`;
+    d.querySelector(".cerrar").onclick = () => seleccionarSat(null);
+  }
+
+  // Lista con el numero del mapa, el nombre, la señal y la direccion (los que tienen señal primero)
+  $("satLista").innerHTML = [...lista].sort((a, b) => b.snr - a.snr || a.prn - b.prn).map(s => {
+    const t = tipoSat(s.prn), elegido = s === sel;
+    const cls = (t.sbas ? "sbas" + (s.snr > 0 ? "" : " off") : s.snr > 0 ? "on" : "") + (elegido ? " sel" : "");
+    const sistema = t.nombre.replace(/\s*\d+$/, "");
+    const pos = conPosicion(s) ? ` · ${rumbo(s.az, true)} ${s.el}°` : "";
+    return `<span class="${cls}" data-prn="${s.prn}" role="button" tabindex="0" aria-pressed="${elegido}" title="${t.desc}">`
+         + `<i class="num" style="background:${colorSat(s)}">${etiquetaSat(s.prn)}</i>${sistema} · ${s.snr > 0 ? s.snr + " dB" : "sin señal"}${pos}</span>`;
   }).join("");
 }
 
@@ -977,18 +1087,36 @@ function pintarBarras(lista) {
   if (!lista.length) {
     g.fillStyle = C("faint"); g.textAlign = "center"; g.fillText("Sin satélites a la vista", w / 2, base / 2 + 4); return;
   }
-  const orden = [...lista].sort((a, b) => b.snr - a.snr);
-  const ancho = Math.min(26, (w - 4) / orden.length - 4);
+  const orden = [...lista].sort((a, b) => b.snr - a.snr || a.prn - b.prn);
+  // Cada satelite ocupa una franja de igual ancho a lo largo de todo el grafico, con
+  // separacion clara entre barras; si los numeros no caben en horizontal se inclinan
+  const franja = Math.max(14, (w - 4) / Math.max(orden.length, 6));
+  const ancho = Math.min(28, franja * 0.6);
+  const anchoTxt = Math.max(...orden.map(s => g.measureText(String(etiquetaSat(s.prn))).width));
+  const inclinar = anchoTxt + 8 > franja;
+  barrasPos = [];
   orden.forEach((s, i) => {
-    const x = 2 + i * (ancho + 4), v = Math.max(s.snr, 1.5);
+    const x = 2 + i * franja + (franja - ancho) / 2, v = Math.max(s.snr, 1.5);
     const y = base - Math.min(v, MAX) / MAX * alto;
-    const t = tipoSat(s.prn);
-    g.fillStyle = t.sbas && s.snr > 0 ? "#7c4dff" : colorSnr(s.snr);
+    const elegido = s.prn === satSel;
+    barrasPos.push({ prn: s.prn, x0: x, x1: x + ancho });
+    g.globalAlpha = satSel !== null && !elegido ? 0.4 : 1;
+    g.fillStyle = colorSat(s);
     g.beginPath(); g.roundRect ? g.roundRect(x, y, ancho, base - y, 4) : g.rect(x, y, ancho, base - y); g.fill();
-    g.fillStyle = C("muted"); g.textAlign = "center";
-    g.fillText(t.sbas && s.prn < 100 ? s.prn + 87 : s.prn, x + ancho / 2, h - 4);
-    if (s.snr > 0 && ancho >= 16) { g.fillStyle = "#fff"; g.font = "bold 10px Segoe UI"; g.fillText(s.snr, x + ancho / 2, Math.min(y + 13, base - 3)); g.font = "11px Segoe UI, system-ui"; }
+    if (elegido) { g.strokeStyle = C("text"); g.lineWidth = 2; g.stroke(); g.lineWidth = 1; }
+    g.fillStyle = elegido ? C("text") : C("muted"); g.textAlign = "center";
+    g.font = elegido ? "bold 11px Segoe UI, system-ui" : "11px Segoe UI, system-ui";
+    if (inclinar) {
+      g.save(); g.translate(x + ancho / 2 + 3, base + 5); g.rotate(-Math.PI / 4.5);
+      g.textAlign = "right"; g.textBaseline = "top"; g.fillText(etiquetaSat(s.prn), 0, 0); g.restore();
+    } else g.fillText(etiquetaSat(s.prn), x + ancho / 2, h - 4);
+    if (s.snr > 0 && ancho >= 16) { g.fillStyle = "#fff"; g.font = "bold 10px Segoe UI"; g.fillText(s.snr, x + ancho / 2, Math.min(y + 13, base - 3)); }
+    else if (s.snr > 0 && franja >= 16) {           // Barra estrecha: el valor va encima
+      g.fillStyle = C("muted"); g.font = "9px Segoe UI, system-ui"; g.fillText(s.snr, x + ancho / 2, Math.max(9, y - 3));
+    }
+    g.font = "11px Segoe UI, system-ui";
   });
+  g.globalAlpha = 1;
 }
 
 /* ============================ Mapa ============================ */
@@ -1059,6 +1187,7 @@ function pintarMapa() {
   const svg = $("capaDatos");
   const hayPos = rastro.length > 0;
   $("mapaVacio").hidden = hayPos || st.origen;
+  $("btnCentrar").hidden = !(hayPos || st.origen);
   $("bSat").classList.toggle("on", satelite);
   if (!hayPos && !st.origen) { svg.innerHTML = ""; $("capaSat").replaceChildren(); return; }
 
@@ -1170,6 +1299,11 @@ $("zMenos").onclick = () => { const r = radioActual(); zoom = ZOOMS.find(z => z 
 $("zAuto").onclick = () => { zoom = null; st && pintarMapa(); };
 $("cPunto").onclick = () => { centro = "punto"; $("cPunto").classList.add("on"); $("cYo").classList.remove("on"); st && pintarMapa(); };
 $("cYo").onclick = () => { centro = "yo"; $("cYo").classList.add("on"); $("cPunto").classList.remove("on"); st && pintarMapa(); };
+// Centrar: en tu posicion si hay GPS (si no, en el punto guardado) y zoom automatico
+$("btnCentrar").onclick = () => {
+  zoom = null;
+  ((st && st.gps && rastro.length) ? $("cYo") : $("cPunto")).onclick();
+};
 $("bSat").onclick = () => {
   satelite = !satelite;
   try { localStorage.setItem("geocerca.satelite", satelite ? "1" : "0"); } catch (e) {}
